@@ -1,0 +1,213 @@
+// DTO mirrors of the Rust backend types. Keep in sync with src-tauri/src.
+
+export type Role = "SuperAdmin" | "Admin" | "Encoder";
+
+export type DocStatus =
+  | "Received"
+  | "Pending"
+  | "For Approval"
+  | "Released"
+  | "Returned";
+
+export const ALL_STATUSES: DocStatus[] = [
+  "Received",
+  "Pending",
+  "For Approval",
+  "Released",
+  "Returned",
+];
+
+export type ScanMode = "single" | "batch";
+
+export interface OfficeDto {
+  id: number;
+  name: string;
+  isActive: boolean;
+}
+
+export interface SessionInfo {
+  token: string;
+  role: Role;
+  username: string;
+  forcePwChange: boolean;
+}
+
+export interface UserInfo {
+  id: number;
+  username: string;
+  role: Role;
+  isActive: boolean;
+  forcePwChange: boolean;
+  createdAt: string;
+}
+
+export interface DocumentDto {
+  id: number;
+  documentType: string;
+  sender: string;
+  office: string;
+  dateReceived: string;
+  scannedBy: number;
+  scannedByName: string;
+  scannedAt: string;
+  status: DocStatus;
+  pageCount: number;
+  archived: boolean;
+  archivedAt: string | null;
+  remarks: string | null;
+  updatedAt: string;
+  overdue: boolean;
+}
+
+export interface ScanMetadata {
+  documentType: string;
+  sender: string;
+  office: string | null;
+  dateReceived: string;
+  remarks: string | null;
+  scanMode: ScanMode;
+}
+
+export interface DocFilter {
+  search?: string | null;
+  status?: DocStatus | null;
+  office?: string | null;
+  dateFrom?: string | null;
+  dateTo?: string | null;
+  archived?: boolean | null;
+}
+
+export interface SettingsDto {
+  archiveFolder: string;
+  scannerPath: string;
+  scannerProfile: string;
+  scannerDriver: string;
+  scannerDevice: string;
+  smtpSender: string;
+  smtpPasswordSet: boolean;
+  recipients: string[];
+  notifyOnAnyStatus: boolean;
+  overdueHours: number;
+  idleTimeoutMinutes: number;
+  loginMaxFails: number;
+  loginCooldownMinutes: number;
+}
+
+export interface SettingsPatch {
+  archiveFolder?: string;
+  scannerPath?: string;
+  scannerProfile?: string;
+  scannerDriver?: string;
+  scannerDevice?: string;
+  smtpSender?: string;
+  recipients?: string[];
+  notifyOnAnyStatus?: boolean;
+  overdueHours?: number;
+  idleTimeoutMinutes?: number;
+  loginMaxFails?: number;
+  loginCooldownMinutes?: number;
+}
+
+export interface ScannerDevice {
+  driver: string; // "wia" | "twain"
+  name: string;
+}
+
+export interface ScannerStatus {
+  toolFound: boolean;
+  path: string;
+  autoDetected: boolean;
+  devices: ScannerDevice[];
+  selectedDriver: string;
+  selectedDevice: string;
+}
+
+export interface DashboardDto {
+  countsByStatus: Record<DocStatus, number>;
+  overdueCount: number;
+  total: number;
+  recentActivity: ActivityItem[];
+}
+
+export interface ActivityItem {
+  action: string;
+  target: string | null;
+  actor: string | null;
+  createdAt: string;
+}
+
+export interface MonitoringDto {
+  overduePending: DocumentDto[];
+  recentlyArchived: DocumentDto[];
+}
+
+export interface AuditDto {
+  id: number;
+  userId: number | null;
+  actor: string | null;
+  action: string;
+  target: string | null;
+  details: string | null;
+  createdAt: string;
+}
+
+export interface NotificationDto {
+  id: number;
+  documentId: number | null;
+  type: string;
+  recipient: string;
+  status: string;
+  sentAt: string;
+  error: string | null;
+  subject: string | null;
+  body: string | null;
+}
+
+export type BudgetKind = "SUPPLEMENT" | "DEDUCTION";
+export type BudgetHealth = "healthy" | "low" | "empty";
+
+export interface BudgetDto {
+  id: number;
+  title: string;
+  description: string | null;
+  initialAmount: number; // centavos
+  totalSupplemented: number; // centavos
+  totalSpent: number; // centavos
+  balance: number; // centavos
+  health: BudgetHealth;
+  createdBy: number;
+  createdByName: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface BudgetTransactionDto {
+  id: number;
+  budgetId: number;
+  kind: BudgetKind;
+  amount: number; // centavos
+  signedAmount: number; // centavos, signed
+  particulars: string;
+  reference: string | null;
+  createdBy: number;
+  createdByName: string;
+  createdAt: string;
+}
+
+export interface BudgetSummaryDto {
+  totalAllocated: number;
+  totalSupplemented: number;
+  totalSpent: number;
+  totalRemaining: number;
+}
+
+export interface BudgetOverviewDto {
+  summary: BudgetSummaryDto;
+  budgets: BudgetDto[];
+}
+
+// Error shape returned by the backend (serde tag = "code").
+export interface AppErrorShape {
+  code: string;
+  message?: string;
+}
