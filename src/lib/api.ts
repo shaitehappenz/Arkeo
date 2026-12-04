@@ -18,6 +18,7 @@ import type {
   SessionInfo,
   SettingsDto,
   SettingsPatch,
+  InternetStatus,
   UserInfo,
 } from "./types";
 
@@ -111,6 +112,8 @@ export const api = {
     call<void>("delete_document", { token, id, deleteFile }),
   openDocument: (token: string, id: number) =>
     call<void>("open_document", { token, id }),
+  readDocumentBase64: (token: string, id: number) =>
+    call<string>("read_document_base64", { token, id }),
 
   // --- Offices ---
   listOffices: (token: string) => call<OfficeDto[]>("list_offices", { token }),
@@ -132,6 +135,9 @@ export const api = {
     call<ScannerStatus>("scanner_status", { token }),
   detectScanner: (token: string) =>
     call<ScannerStatus>("detect_scanner", { token }),
+  openScannerUi: (token: string) => call<void>("open_scanner_ui", { token }),
+  checkInternet: () => invoke<InternetStatus>("check_internet"),
+  appVersion: () => invoke<string>("app_version"),
   selectScannerDevice: (token: string, driver: string, device: string) =>
     call<SettingsDto>("select_scanner_device", { token, driver, device }),
 
@@ -165,7 +171,10 @@ export const api = {
     budgetId: number,
     kind: BudgetKind,
     amount: number,
+    txnDate: string | null,
     particulars: string,
+    payee: string | null,
+    category: string | null,
     reference: string | null,
   ) =>
     call<BudgetDto>("add_budget_transaction", {
@@ -173,7 +182,10 @@ export const api = {
       budgetId,
       kind,
       amount,
+      txnDate,
       particulars,
+      payee,
+      category,
       reference,
     }),
   deleteBudget: (token: string, id: number) =>

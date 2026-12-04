@@ -8,6 +8,9 @@ import {
   Legend,
   ResponsiveContainer,
   CartesianGrid,
+  PieChart,
+  Pie,
+  Cell,
 } from "recharts";
 import { Plus, Trash2, PlusCircle, MinusCircle } from "lucide-react";
 import { api, ApiError } from "@/lib/api";
@@ -68,9 +71,8 @@ const HEALTH_STYLES: Record<BudgetHealth, HealthStyle> = {
 };
 
 const BUDGET_CHART_COLORS = {
-  allocated: "hsl(215 16% 47%)",
   spent: "hsl(0 72% 51%)",
-  remaining: "hsl(142 71% 45%)",
+  remaining: "hsl(158 64% 42%)",
 };
 
 export function Budget() {
@@ -107,16 +109,26 @@ export function Budget() {
 
   const summary = overview?.summary;
 
-  const chartData = React.useMemo(
+  // Per-budget bars: spent + remaining stack up to each budget's available funds.
+  const budgetBars = React.useMemo(
     () =>
       (overview?.budgets ?? []).map((b) => ({
         title: b.title,
-        allocated: b.initialAmount / 100,
         spent: b.totalSpent / 100,
-        remaining: b.balance / 100,
+        remaining: Math.max(0, b.balance) / 100,
       })),
     [overview],
   );
+
+  // Donut: overall spent vs remaining across all funds, with a utilization %.
+  const totalFunds = (summary?.totalSpent ?? 0) + (summary?.totalRemaining ?? 0);
+  const pctUsed =
+    totalFunds > 0 ? Math.round(((summary?.totalSpent ?? 0) / totalFunds) * 100) : 0;
+  const donutData = [
+    { name: "Spent", value: (summary?.totalSpent ?? 0) / 100 },
+    { name: "Remaining", value: Math.max(0, summary?.totalRemaining ?? 0) / 100 },
+  ];
+  const hasFunds = totalFunds > 0;
 
   async function confirmDeleteBudget() {
     if (!token || !deleteTarget) return;
@@ -147,7 +159,7 @@ export function Budget() {
       </div>
 
       <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
-        <SummaryCard label="Total allocated" centavos={summary?.totalAllocated ?? 0} delay={0} />
+        <SummaryCard label="Original balance" centavos={summary?.totalOriginal ?? 0} delay={0} />
         <SummaryCard
           label="Supplemented"
           centavos={summary?.totalSupplemented ?? 0}
@@ -168,28 +180,128 @@ export function Budget() {
         />
       </div>
 
-      <Card>
-        <CardHeader>
+      <Card className="animate-in-up overflow-hidden">
+        <CardHeader className="pb-2">
           <CardTitle className="text-base">Budget monitor</CardTitle>
+          <p className="text-xs text-muted-foreground">
+            Fund utilization and per-budget balances across the office.
+          </p>
         </CardHeader>
         <CardContent>
-          {chartData.length === 0 ? (
-            <p className="py-10 text-center text-sm text-muted-foreground">
-              No budgets yet. Create one to see the monitor.
+          {!hasFunds ? (
+            <p className="py-12 text-center text-sm text-muted-foreground">
+              No funds yet. Create a budget to see the monitor.
             </p>
           ) : (
-            <ResponsiveContainer width="100%" height={300}>
-              <BarChart data={chartData}>
-                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#eef1f4" />
-                <XAxis dataKey="title" tickLine={false} axisLine={false} fontSize={12} />
-                <YAxis allowDecimals={false} tickLine={false} axisLine={false} fontSize={12} />
-                <Tooltip formatter={(v: number) => formatPeso(Math.round(v * 100))} />
-                <Legend />
-                <Bar dataKey="allocated" name="Allocated" fill={BUDGET_CHART_COLORS.allocated} radius={[6, 6, 0, 0]} />
-                <Bar dataKey="spent" name="Spent" fill={BUDGET_CHART_COLORS.spent} radius={[6, 6, 0, 0]} />
-                <Bar dataKey="remaining" name="Remaining" fill={BUDGET_CHART_COLORS.remaining} radius={[6, 6, 0, 0]} />
-              </BarChart>
-            </ResponsiveContainer>
+            <div className="grid grid-cols-1 gap-6 lg:grid-cols-5">
+              {/* Overall utilization donut */}
+              <div className="lg:col-span-2">
+                <div className="mb-2 text-xs font-medium text-muted-foreground">
+                  Overall utilization
+                </div>
+                <div className="relative">
+                  <ResponsiveContainer width="100%" height={240}>
+                    <PieChart>
+                      <defs>
+                        <linearGradient id="gSpent" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="0%" stopColor="hsl(0 72% 58%)" />
+                          <stop offset="100%" stopColor="hsl(0 72% 48%)" />
+                        </linearGradient>
+                        <linearGradient id="gRemaining" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="0%" stopColor="hsl(158 64% 48%)" />
+                          <stop offset="100%" stopColor="hsl(158 64% 38%)" />
+                        </linearGradient>
+                      </defs>
+                      <Pie
+                        data={donutData}
+                        dataKey="value"
+                        nameKey="name"
+                        innerRadius={68}
+                        outerRadius={95}
+                        paddingAngle={2}
+                        startAngle={90}
+                        endAngle={-270}
+                        stroke="none"
+                      >
+                        <Cell fill="url(#gSpent)" />
+                        <Cell fill="url(#gRemaining)" />
+                      </Pie>
+                      <Tooltip formatter={(v: number) => formatPeso(Math.round(v * 100))} />
+                    </PieChart>
+                  </ResponsiveContainer>
+                  {/* Centered utilization label */}
+                  <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
+                    <div className="text-3xl font-bold tabular-nums text-foreground">
+                      {pctUsed}%
+                    </div>
+                    <div className="text-[11px] uppercase tracking-wide text-muted-foreground">
+                      used
+                    </div>
+                  </div>
+                </div>
+                <div className="mt-2 flex items-center justify-center gap-4 text-xs">
+                  <span className="flex items-center gap-1.5">
+                    <span className="h-2.5 w-2.5 rounded-full" style={{ background: BUDGET_CHART_COLORS.spent }} />
+                    Spent {formatPeso(summary?.totalSpent ?? 0)}
+                  </span>
+                  <span className="flex items-center gap-1.5">
+                    <span className="h-2.5 w-2.5 rounded-full" style={{ background: BUDGET_CHART_COLORS.remaining }} />
+                    Remaining {formatPeso(summary?.totalRemaining ?? 0)}
+                  </span>
+                </div>
+              </div>
+
+              {/* Per-budget horizontal bars (spent + remaining stacked) */}
+              <div className="lg:col-span-3">
+                <div className="mb-2 text-xs font-medium text-muted-foreground">
+                  Per-budget balance
+                </div>
+                <ResponsiveContainer width="100%" height={Math.max(240, budgetBars.length * 56)}>
+                  <BarChart
+                    data={budgetBars}
+                    layout="vertical"
+                    margin={{ left: 8, right: 16, top: 4, bottom: 4 }}
+                    barCategoryGap="28%"
+                  >
+                    <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="#eef1f4" />
+                    <XAxis
+                      type="number"
+                      tickLine={false}
+                      axisLine={false}
+                      fontSize={11}
+                      tickFormatter={(v: number) => `₱${v.toLocaleString()}`}
+                    />
+                    <YAxis
+                      type="category"
+                      dataKey="title"
+                      tickLine={false}
+                      axisLine={false}
+                      fontSize={12}
+                      width={110}
+                    />
+                    <Tooltip
+                      formatter={(v: number, name: string) => [formatPeso(Math.round(v * 100)), name]}
+                      cursor={{ fill: "hsl(214 32% 96%)" }}
+                    />
+                    <Legend />
+                    <Bar
+                      dataKey="spent"
+                      name="Spent"
+                      stackId="a"
+                      fill={BUDGET_CHART_COLORS.spent}
+                      radius={[4, 0, 0, 4]}
+                    />
+                    <Bar
+                      dataKey="remaining"
+                      name="Remaining"
+                      stackId="a"
+                      fill={BUDGET_CHART_COLORS.remaining}
+                      radius={[0, 4, 4, 0]}
+                    />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
           )}
         </CardContent>
       </Card>
@@ -200,7 +312,6 @@ export function Budget() {
             <TableHeader>
               <TableRow>
                 <TableHead>Title</TableHead>
-                <TableHead className="text-right">Allocated</TableHead>
                 <TableHead className="text-right">Spent</TableHead>
                 <TableHead className="text-right">Balance</TableHead>
                 <TableHead>Health</TableHead>
@@ -210,7 +321,7 @@ export function Budget() {
             <TableBody>
               {(overview?.budgets ?? []).length === 0 && (
                 <TableRow>
-                  <TableCell colSpan={isSuperAdmin ? 6 : 5} className="text-center text-muted-foreground">
+                  <TableCell colSpan={isSuperAdmin ? 5 : 4} className="text-center text-muted-foreground">
                     No budgets yet.
                   </TableCell>
                 </TableRow>
@@ -222,9 +333,6 @@ export function Budget() {
                   onClick={() => setDetailTarget(b)}
                 >
                   <TableCell className="font-medium">{b.title}</TableCell>
-                  <TableCell className="text-right tabular-nums">
-                    {formatPeso(b.initialAmount)}
-                  </TableCell>
                   <TableCell className="text-right tabular-nums">
                     {formatPeso(b.totalSpent)}
                   </TableCell>
@@ -380,7 +488,7 @@ function CreateBudgetDialog({
             />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="ba">Initial amount (₱)</Label>
+            <Label htmlFor="ba">Original fund (₱)</Label>
             <Input
               id="ba"
               inputMode="decimal"
@@ -443,7 +551,7 @@ function EditBudgetDialog({
         <DialogHeader>
           <DialogTitle>Edit budget</DialogTitle>
           <DialogDescription>
-            The initial allocation is fixed. Use a supplement to add funds.
+            The original fund is fixed. Use a supplement to add funds.
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={submit} className="space-y-4">
@@ -543,7 +651,7 @@ function BudgetDetailDialog({
                 {formatPeso(budget.balance)}
               </div>
               <div className="text-xs text-muted-foreground">
-                Allocated {formatPeso(budget.initialAmount)} · Supplemented{" "}
+                Original fund {formatPeso(budget.initialAmount)} · Supplemented{" "}
                 {formatPeso(budget.totalSupplemented)} · Spent {formatPeso(budget.totalSpent)}
               </div>
             </div>
@@ -568,6 +676,8 @@ function BudgetDetailDialog({
                   <TableHead>Type</TableHead>
                   <TableHead className="text-right">Amount</TableHead>
                   <TableHead>Particulars</TableHead>
+                  <TableHead>Payee / Source</TableHead>
+                  <TableHead>Category</TableHead>
                   <TableHead>Reference</TableHead>
                   <TableHead>By</TableHead>
                   {isSuperAdmin && <TableHead className="text-right">Actions</TableHead>}
@@ -576,15 +686,15 @@ function BudgetDetailDialog({
               <TableBody>
                 {transactions.length === 0 && (
                   <TableRow>
-                    <TableCell colSpan={isSuperAdmin ? 7 : 6} className="text-center text-muted-foreground">
+                    <TableCell colSpan={isSuperAdmin ? 9 : 8} className="text-center text-muted-foreground">
                       No transactions yet.
                     </TableCell>
                   </TableRow>
                 )}
                 {transactions.map((t) => (
                   <TableRow key={t.id}>
-                    <TableCell className="whitespace-nowrap text-muted-foreground">
-                      {formatDateTime(t.createdAt)}
+                    <TableCell className="whitespace-nowrap text-muted-foreground" title={`Entered ${formatDateTime(t.createdAt)}`}>
+                      {t.txnDate}
                     </TableCell>
                     <TableCell>
                       <Badge
@@ -605,6 +715,8 @@ function BudgetDetailDialog({
                       {formatPeso(t.signedAmount)}
                     </TableCell>
                     <TableCell>{t.particulars}</TableCell>
+                    <TableCell className="text-muted-foreground">{t.payee ?? "—"}</TableCell>
+                    <TableCell className="text-muted-foreground">{t.category ?? "—"}</TableCell>
                     <TableCell className="text-muted-foreground">{t.reference ?? "—"}</TableCell>
                     <TableCell className="text-muted-foreground">{t.createdByName}</TableCell>
                     {isSuperAdmin && (
@@ -664,14 +776,20 @@ function AddTransactionDialog({
 }) {
   const { token } = useAuth();
   const [amount, setAmount] = React.useState("");
+  const [txnDate, setTxnDate] = React.useState("");
   const [particulars, setParticulars] = React.useState("");
+  const [payee, setPayee] = React.useState("");
+  const [category, setCategory] = React.useState("");
   const [reference, setReference] = React.useState("");
   const [error, setError] = React.useState<string | null>(null);
 
   React.useEffect(() => {
     if (kind) {
       setAmount("");
+      setTxnDate(new Date().toISOString().slice(0, 10));
       setParticulars("");
+      setPayee("");
+      setCategory("");
       setReference("");
       setError(null);
     }
@@ -692,7 +810,10 @@ function AddTransactionDialog({
         budget.id,
         kind,
         centavos,
+        txnDate || null,
         particulars.trim(),
+        payee.trim() || null,
+        category.trim() || null,
         reference.trim() || null,
       );
       toast({ variant: "success", title: "Transaction added" });
@@ -712,16 +833,28 @@ function AddTransactionDialog({
           </DialogTitle>
         </DialogHeader>
         <form onSubmit={submit} className="space-y-4">
-          <div className="space-y-2">
-            <Label htmlFor="ta">Amount (₱)</Label>
-            <Input
-              id="ta"
-              inputMode="decimal"
-              placeholder="0.00"
-              value={amount}
-              onChange={(e) => setAmount(e.target.value)}
-              required
-            />
+          <div className="grid grid-cols-2 gap-3">
+            <div className="space-y-2">
+              <Label htmlFor="ta">Amount (₱)</Label>
+              <Input
+                id="ta"
+                inputMode="decimal"
+                placeholder="0.00"
+                value={amount}
+                onChange={(e) => setAmount(e.target.value)}
+                required
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="td">Date</Label>
+              <Input
+                id="td"
+                type="date"
+                value={txnDate}
+                onChange={(e) => setTxnDate(e.target.value)}
+                required
+              />
+            </div>
           </div>
           <div className="space-y-2">
             <Label htmlFor="tp">Particulars</Label>
@@ -729,11 +862,34 @@ function AddTransactionDialog({
               id="tp"
               value={particulars}
               onChange={(e) => setParticulars(e.target.value)}
+              placeholder="What this is for"
               required
             />
           </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div className="space-y-2">
+              <Label htmlFor="tpayee">
+                {kind === "DEDUCTION" ? "Payee" : "Source"}
+              </Label>
+              <Input
+                id="tpayee"
+                value={payee}
+                onChange={(e) => setPayee(e.target.value)}
+                placeholder={kind === "DEDUCTION" ? "Paid to" : "Received from"}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="tcat">Category</Label>
+              <Input
+                id="tcat"
+                value={category}
+                onChange={(e) => setCategory(e.target.value)}
+                placeholder="e.g. Supplies, Travel"
+              />
+            </div>
+          </div>
           <div className="space-y-2">
-            <Label htmlFor="tr">Reference</Label>
+            <Label htmlFor="tr">Reference / OR / Voucher no.</Label>
             <Input id="tr" value={reference} onChange={(e) => setReference(e.target.value)} />
           </div>
           {error && <p className="text-sm text-destructive">{error}</p>}

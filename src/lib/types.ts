@@ -17,7 +17,8 @@ export const ALL_STATUSES: DocStatus[] = [
   "Returned",
 ];
 
-export type ScanMode = "single" | "batch";
+// Paper source: flatbed glass, ADF one-sided, or ADF two-sided (duplex).
+export type ScanMode = "single" | "batch" | "duplex";
 
 export interface OfficeDto {
   id: number;
@@ -54,6 +55,7 @@ export interface DocumentDto {
   pageCount: number;
   archived: boolean;
   archivedAt: string | null;
+  ownerEmail: string | null;
   remarks: string | null;
   updatedAt: string;
   overdue: boolean;
@@ -64,6 +66,7 @@ export interface ScanMetadata {
   sender: string;
   office: string | null;
   dateReceived: string;
+  ownerEmail: string | null;
   remarks: string | null;
   scanMode: ScanMode;
 }
@@ -83,6 +86,10 @@ export interface SettingsDto {
   scannerProfile: string;
   scannerDriver: string;
   scannerDevice: string;
+  scannerPageSize: string;
+  scannerDpi: number;
+  scannerBitDepth: string;
+  scannerDeskew: boolean;
   smtpSender: string;
   smtpPasswordSet: boolean;
   recipients: string[];
@@ -99,6 +106,10 @@ export interface SettingsPatch {
   scannerProfile?: string;
   scannerDriver?: string;
   scannerDevice?: string;
+  scannerPageSize?: string;
+  scannerDpi?: number;
+  scannerBitDepth?: string;
+  scannerDeskew?: boolean;
   smtpSender?: string;
   recipients?: string[];
   notifyOnAnyStatus?: boolean;
@@ -111,6 +122,12 @@ export interface SettingsPatch {
 export interface ScannerDevice {
   driver: string; // "wia" | "twain"
   name: string;
+}
+
+export interface InternetStatus {
+  online: boolean;
+  latencyMs: number | null;
+  via: string;
 }
 
 export interface ScannerStatus {
@@ -187,7 +204,10 @@ export interface BudgetTransactionDto {
   kind: BudgetKind;
   amount: number; // centavos
   signedAmount: number; // centavos, signed
+  txnDate: string; // YYYY-MM-DD
   particulars: string;
+  payee: string | null;
+  category: string | null;
   reference: string | null;
   createdBy: number;
   createdByName: string;
@@ -195,7 +215,7 @@ export interface BudgetTransactionDto {
 }
 
 export interface BudgetSummaryDto {
-  totalAllocated: number;
+  totalOriginal: number;
   totalSupplemented: number;
   totalSpent: number;
   totalRemaining: number;

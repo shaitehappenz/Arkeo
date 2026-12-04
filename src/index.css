@@ -1,0 +1,174 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    /* Crisp, cool off-white canvas */
+    --background: 213 30% 97%;
+    --foreground: 222 40% 16%;
+
+    --card: 0 0% 100%;
+    --card-foreground: 222 40% 16%;
+
+    /* Navy blue accent */
+    --primary: 222 60% 25%;
+    --primary-foreground: 0 0% 100%;
+
+    --secondary: 214 32% 94%;
+    --secondary-foreground: 222 40% 22%;
+
+    --muted: 214 28% 94%;
+    --muted-foreground: 220 14% 46%;
+
+    --accent: 221 60% 95%;
+    --accent-foreground: 222 60% 28%;
+
+    --destructive: 0 72% 51%;
+    --destructive-foreground: 0 0% 100%;
+
+    --border: 216 24% 89%;
+    --input: 216 24% 89%;
+    --ring: 222 60% 40%;
+
+    --radius: 0.8rem;
+
+    /* Sidebar (navy) palette */
+    --sidebar: 222 47% 13%;
+    --sidebar-end: 224 55% 20%;
+    --sidebar-foreground: 214 30% 86%;
+    --sidebar-muted: 215 25% 62%;
+    --sidebar-active: 216 90% 62%;
+    --sidebar-border: 222 35% 24%;
+  }
+
+  * {
+    @apply border-border;
+  }
+
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+
+  body {
+    @apply bg-background text-foreground antialiased;
+    font-feature-settings: "rlig" 1, "calt" 1;
+  }
+
+  /* Visible focus states for keyboard navigation */
+  :focus-visible {
+    @apply outline-none ring-2 ring-ring ring-offset-2 ring-offset-background;
+  }
+}
+
+@layer utilities {
+  /* Navy sidebar gradient */
+  .bg-sidebar-gradient {
+    background: linear-gradient(
+      180deg,
+      hsl(var(--sidebar)) 0%,
+      hsl(var(--sidebar-end)) 100%
+    );
+  }
+
+  /* Animated navy backdrop for the login screen */
+  .bg-aurora {
+    background:
+      radial-gradient(
+        42rem 42rem at 18% 12%,
+        hsl(216 90% 55% / 0.22),
+        transparent 60%
+      ),
+      radial-gradient(
+        40rem 40rem at 85% 78%,
+        hsl(199 89% 55% / 0.2),
+        transparent 60%
+      ),
+      radial-gradient(
+        36rem 36rem at 70% 18%,
+        hsl(258 80% 60% / 0.16),
+        transparent 60%
+      ),
+      linear-gradient(160deg, hsl(222 47% 11%) 0%, hsl(224 54% 17%) 100%);
+    background-size: 160% 160%, 160% 160%, 160% 160%, 100% 100%;
+    animation: aurora 18s ease-in-out infinite;
+  }
+
+  .glass {
+    background: hsl(0 0% 100% / 0.95);
+    backdrop-filter: blur(12px);
+  }
+
+  /* Staggered entrance helpers */
+  .animate-in-up {
+    animation: in-up 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  .animate-in-fade {
+    animation: in-fade 0.6s ease both;
+  }
+  .animate-in-scale {
+    animation: in-scale 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  .delay-1 { animation-delay: 0.06s; }
+  .delay-2 { animation-delay: 0.12s; }
+  .delay-3 { animation-delay: 0.18s; }
+  .delay-4 { animation-delay: 0.24s; }
+  .delay-5 { animation-delay: 0.3s; }
+  .delay-6 { animation-delay: 0.36s; }
+}
+
+@keyframes aurora {
+  0% {
+    background-position: 0% 50%, 100% 50%, 50% 0%, 0 0;
+  }
+  50% {
+    background-position: 100% 50%, 0% 50%, 50% 100%, 0 0;
+  }
+  100% {
+    background-position: 0% 50%, 100% 50%, 50% 0%, 0 0;
+  }
+}
+
+@keyframes in-up {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes in-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes in-scale {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bg-aurora {
+    animation: none;
+  }
+  .animate-in-up,
+  .animate-in-fade,
+  .animate-in-scale {
+    animation: none;
+  }
+}

@@ -17,6 +17,7 @@ import type { Role } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import arkeoLogo from "@/assets/Arkeo Document Tracking Emblem.png";
 import { Button } from "@/components/ui/button";
+import { SystemStatus, UpdateDialog } from "@/components/system/SystemStatus";
 
 interface NavItem {
   to: string;
@@ -115,6 +116,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </nav>
 
         <div className="mx-6 h-px bg-sidebar-border/60" />
+        <div className="px-4 pt-3">
+          <SystemStatus />
+        </div>
         <div className="px-4 py-4">
           <div className="mb-3 flex items-center gap-3 rounded-lg bg-white/5 px-3 py-2.5">
             <div className="flex h-8 w-8 items-center justify-center rounded-full bg-sidebar-active/20 text-xs font-semibold uppercase text-white">
@@ -152,6 +156,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           {children}
         </div>
       </main>
+      <UpdateDialog />
     </div>
   );
 }

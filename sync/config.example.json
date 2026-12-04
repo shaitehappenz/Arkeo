@@ -1,0 +1,38 @@
+{
+  "_comment": "Copy to config.json. You can deploy the SAME file to every machine — no per-machine editing needed. The number of instances is not fixed; each machine self-registers.",
+
+  "instance_id": "auto",
+  "_instance_id_note": "\"auto\" (recommended) = each machine self-assigns a stable unique id on first run (hostname + random suffix, persisted in staging_dir/instance_id) and keeps it across restarts. Adding or removing machines auto-adjusts. Set an explicit value like \"1\" only if you want to name instances yourself.",
+
+  "app_db_path": "%APPDATA%\\Arkeo\\arkeo.db",
+  "archive_folder": "",
+  "_archive_folder_note": "Leave blank to auto-read from the app's settings table (settings.archive_folder, default %APPDATA%/Arkeo/Archive).",
+
+  "central_db_path": "\\\\OFFICE-PC\\arkeo-central\\central.db",
+  "_central_note": "Path to the single always-on central.db (same value on every machine). On the central machine use a local path. The spec warns against SQLite over SMB/NFS for heavy concurrency; for a handful of low-rate desktop instances a UNC path is acceptable, but a tiny HTTP wrapper (see README) is safer if the instances are remote.",
+
+  "poll_interval_seconds": 15,
+
+  "tables": ["documents", "offices"],
+  "_tables_note": "documents is the real shared data. offices is reference data deduped by its UNIQUE name. budgets are intentionally excluded by default.",
+
+  "enable_writeback": false,
+  "_writeback_note": "false = safe push-only mirror (records flow up to the central store; use the read-only aggregated viewer or the import bundle to see them). true = also write OTHER instances' documents back into THIS machine's live Arkeo DB (Model A). Write-back only runs when the Arkeo app is CLOSED and uses SHA-256 logical IDs + username user-mapping; deletes are logged, never applied. Turn on only after reviewing README > Write-back.",
+
+  "writeback_dry_run": true,
+  "_dry_run_note": "When enable_writeback is true, dry_run=true logs what WOULD be written without touching the app DB. Set false to actually write.",
+
+  "staging_dir": "%APPDATA%\\Arkeo\\sync-staging",
+  "_staging_note": "Local folder where the pluggable CloudGate uploader stages files and records pending uploads until the real CloudGate mechanism is wired in.",
+
+  "cloudgate": {
+    "mode": "stub",
+    "_mode_options": "stub | folder | http  — stub = staging + pending list only (default, safe). folder = copy into a CloudGate desktop-sync folder. http = POST to a confirmed CloudGate REST endpoint.",
+    "sync_folder": "",
+    "http_endpoint": "",
+    "http_token": ""
+  },
+
+  "capacity_gb": 100,
+  "capacity_warn_gb": 80
+}
