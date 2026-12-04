@@ -1,6 +1,6 @@
-{
+﻿{
   "productName": "Arkeo",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "identifier": "ph.gov.provincialadministrator.arkeo",
   "build": {
     "beforeDevCommand": "npm run dev",
@@ -11,7 +11,7 @@
   "app": {
     "windows": [
       {
-        "title": "Arkeo — Document Vault",
+        "title": "Arkeo â€” Document Vault",
         "width": 1200,
         "height": 800,
         "minWidth": 960,
@@ -37,8 +37,8 @@
     "targets": ["nsis"],
     "createUpdaterArtifacts": true,
     "publisher": "Office of the Provincial Administrator",
-    "shortDescription": "Arkeo — Document Vault",
-    "longDescription": "Arkeo — The Provincial Administrator's Document Vault. Scan, archive, monitor, and get notified about office documents.",
+    "shortDescription": "Arkeo â€” Document Vault",
+    "longDescription": "Arkeo â€” The Provincial Administrator's Document Vault. Scan, archive, monitor, and get notified about office documents.",
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",
