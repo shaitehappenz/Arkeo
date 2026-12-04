@@ -1,6 +1,7 @@
 import * as React from "react";
-import { Wifi, WifiOff, RefreshCw, Download, Loader2, CheckCircle2 } from "lucide-react";
+import { Wifi, WifiOff, RefreshCw, Download, Loader2, CheckCircle2, FolderSync } from "lucide-react";
 import { api } from "@/lib/api";
+import type { SyncStatus } from "@/lib/types";
 import { useConnectivity } from "@/lib/connectivity";
 import { useUpdater } from "@/lib/updater";
 import { cn } from "@/lib/utils";
@@ -18,9 +19,22 @@ export function SystemStatus() {
   const { online, latencyMs, checking, recheck } = useConnectivity();
   const { phase, checkNow } = useUpdater();
   const [version, setVersion] = React.useState<string>("");
+  const [sync, setSync] = React.useState<SyncStatus | null>(null);
 
   React.useEffect(() => {
     api.appVersion().then(setVersion).catch(() => setVersion(""));
+  }, []);
+
+  // Poll the sync client's status file so the indicator stays fresh.
+  React.useEffect(() => {
+    let active = true;
+    const load = () => api.syncStatus().then((s) => active && setSync(s)).catch(() => {});
+    void load();
+    const id = window.setInterval(load, 20000);
+    return () => {
+      active = false;
+      window.clearInterval(id);
+    };
   }, []);
 
   const busy = phase === "checking";
@@ -55,6 +69,26 @@ export function SystemStatus() {
         {version && <span className="text-[11px] text-sidebar-muted">v{version}</span>}
       </div>
 
+      {sync?.configured && (
+        <div
+          className="flex items-center gap-2 rounded-lg bg-white/5 px-3 py-2 text-xs text-sidebar-muted"
+          title={
+            sync.lastSuccess
+              ? `Last successful sync: ${new Date(sync.lastSuccess).toLocaleString()}`
+              : "No successful sync yet"
+          }
+        >
+          <FolderSync className="h-3.5 w-3.5" />
+          <span>
+            {sync.online
+              ? sync.lastSuccess
+                ? `Synced ${relTime(sync.lastSuccess)}`
+                : "Syncing…"
+              : "Sync offline"}
+          </span>
+        </div>
+      )}
+
       <Button
         variant="ghost"
         size="sm"
@@ -68,6 +102,19 @@ export function SystemStatus() {
       </Button>
     </div>
   );
+}
+
+/** Short relative time like "just now", "3m ago", "2h ago", "5d ago". */
+function relTime(iso: string): string {
+  const then = new Date(iso).getTime();
+  if (Number.isNaN(then)) return "recently";
+  const secs = Math.max(0, Math.round((Date.now() - then) / 1000));
+  if (secs < 45) return "just now";
+  const mins = Math.round(secs / 60);
+  if (mins < 60) return `${mins}m ago`;
+  const hrs = Math.round(mins / 60);
+  if (hrs < 24) return `${hrs}h ago`;
+  return `${Math.round(hrs / 24)}d ago`;
 }
 
 /** Modal shown when an update is available / downloading / failed. Mounted once. */

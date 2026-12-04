@@ -116,6 +116,7 @@ pub fn run() {
             commands::audit_cmd::resend_notification,
             commands::system_cmd::check_internet,
             commands::system_cmd::app_version,
+            commands::system_cmd::sync_status,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Arkeo");

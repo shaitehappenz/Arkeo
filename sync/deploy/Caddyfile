@@ -1,0 +1,10 @@
+# Replace with your real domain (must point an A/AAAA record at this host).
+# Caddy fetches and renews a free Let's Encrypt certificate automatically.
+sync.yourdomain.gov.ph {
+    reverse_proxy sync:8787
+}
+
+# Standalone (no Docker) variant — run `caddy run` next to server.py bound to 127.0.0.1:
+# sync.yourdomain.gov.ph {
+#     reverse_proxy 127.0.0.1:8787
+# }

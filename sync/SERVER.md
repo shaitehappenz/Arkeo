@@ -26,6 +26,26 @@ is the LAN/shared-folder variant — ignore it for this internet setup.
 
 Identity across machines is the **SHA-256 of each PDF** (local row ids differ per machine). Conflicts (same document edited two places) converge last-writer-wins and the losing value is kept in a **conflicts** table for a human. Deletes are **soft** centrally and never hard-applied to another machine.
 
+## Fastest hosting paths (ready-made files in `deploy/`)
+
+Pick one — all give you HTTPS:
+
+- **Docker + Caddy (any VPS):** edit `deploy/Caddyfile` (your domain) and
+  `server.config.json` (host `0.0.0.0`, port `8787`, data under `/data`), then
+  `docker compose -f deploy/docker-compose.yml up -d`. Caddy auto-issues a free
+  Let's Encrypt cert.
+- **Fly.io (free-tier friendly, HTTPS built in):** edit `deploy/fly.toml` (app
+  name) + `server.config.json`, then `fly volumes create arkeo_data --size 3`
+  and `fly deploy` from the `sync/` folder.
+- **Bare Linux VPS (no Docker):** copy `deploy/arkeo-sync.service` to systemd and
+  put Caddy in front (`deploy/Caddyfile`, standalone variant).
+
+On each of the 5 Windows PCs, register the client timer in one line:
+`powershell deploy/install-client-task.ps1` (after creating `client.config.json`).
+
+Arkeo shows a **"Synced … ago"** indicator in its sidebar, fed by the status file
+the client writes each cycle — so staff can see at a glance that syncing is healthy.
+
 ## 1. Host the server
 
 You need **one always-on, internet-reachable machine**. Cheapest options:

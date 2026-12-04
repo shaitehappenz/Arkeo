@@ -71,6 +71,11 @@ CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT);
 CREATE TABLE budgets (id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL, description TEXT,
     initial_amount INTEGER NOT NULL DEFAULT 0, created_by INTEGER NOT NULL REFERENCES users(id),
     created_at TEXT NOT NULL, updated_at TEXT NOT NULL);
+CREATE TABLE budget_transactions (id INTEGER PRIMARY KEY AUTOINCREMENT,
+    budget_id INTEGER NOT NULL REFERENCES budgets(id) ON DELETE CASCADE,
+    kind TEXT NOT NULL CHECK(kind IN ('SUPPLEMENT','DEDUCTION')), amount INTEGER NOT NULL,
+    particulars TEXT NOT NULL, reference TEXT, created_by INTEGER NOT NULL REFERENCES users(id),
+    created_at TEXT NOT NULL, txn_date TEXT, payee TEXT, category TEXT);
 """
 
 
@@ -121,8 +126,11 @@ def add_budget(path, title):
     conn = sqlite3.connect(path)
     uid = conn.execute("SELECT id FROM users LIMIT 1").fetchone()[0]
     now = synclib.now_iso()
-    conn.execute("INSERT INTO budgets (title,description,initial_amount,created_by,created_at,updated_at) "
-                 "VALUES (?,?,?,?,?,?)", (title, "d", 100000, uid, now, now))
+    cur = conn.execute("INSERT INTO budgets (title,description,initial_amount,created_by,created_at,updated_at) "
+                       "VALUES (?,?,?,?,?,?)", (title, "d", 100000, uid, now, now))
+    bid = cur.lastrowid
+    conn.execute("INSERT INTO budget_transactions (budget_id,kind,amount,particulars,created_by,created_at) "
+                 "VALUES (?,?,?,?,?,?)", (bid, "DEDUCTION", 2500, "supplies", uid, now))
     conn.commit(); conn.close()
 
 
@@ -221,10 +229,18 @@ def main():
     off = cx(c2["app_db_path"]).execute("SELECT 1 FROM offices WHERE name='Mayor Office'").fetchone()
     check("office 'Mayor Office' appears on inst2", off is not None)
 
-    # === 6. BUDGETS centralized ===
-    print("[6] budgets centralized")
+    # === 6. BUDGETS centralized + written back ===
+    print("[6] budgets centralized and mirrored into each app")
     bud = central.execute("SELECT COUNT(*) FROM sync_records WHERE source_table='budgets'").fetchone()[0]
     check("budget pushed to central store", bud >= 1, f"got {bud}")
+    b2 = cx(c2["app_db_path"]).execute("SELECT id FROM budgets WHERE title='Infra Fund'").fetchone()
+    check("budget 'Infra Fund' mirrored into inst2", b2 is not None)
+    if b2:
+        tx = cx(c2["app_db_path"]).execute(
+            "SELECT amount, kind FROM budget_transactions WHERE budget_id=?", (b2["id"],)).fetchone()
+        check("its transaction mirrored and linked to the local budget",
+              tx is not None and tx["amount"] == 2500 and tx["kind"] == "DEDUCTION",
+              f"{dict(tx) if tx else None}")
 
     # === 7. DEDUP of the shared PDF ===
     print("[7] shared PDF deduped")

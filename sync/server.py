@@ -38,6 +38,7 @@ CONFLICT_FIELDS = {
     "offices": ["is_active"],
     "users": ["role", "is_active"],
     "budgets": ["title", "initial_amount", "description"],
+    "budget_transactions": [],  # mirrored only; no cross-instance conflict fields
 }
 
 # Tables accepted by /push and /pull.

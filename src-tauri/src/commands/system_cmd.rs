@@ -65,3 +65,67 @@ pub fn check_internet() -> InternetStatus {
 pub fn app_version() -> String {
     env!("CARGO_PKG_VERSION").to_string()
 }
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SyncStatus {
+    /// Whether the sync client has ever run on this machine (status file exists).
+    pub configured: bool,
+    /// Whether the last cycle reached the central server.
+    pub online: bool,
+    pub last_attempt: Option<String>,
+    pub last_success: Option<String>,
+    pub pushed: i64,
+    pub pulled: i64,
+    pub deferred: i64,
+    pub instance_id: Option<String>,
+}
+
+impl Default for SyncStatus {
+    fn default() -> Self {
+        SyncStatus {
+            configured: false,
+            online: false,
+            last_attempt: None,
+            last_success: None,
+            pushed: 0,
+            pulled: 0,
+            deferred: 0,
+            instance_id: None,
+        }
+    }
+}
+
+/// Read the sync client's status file (written each cycle by sync/client.py) so
+/// the UI can show a live "last synced" indicator. The client defaults its
+/// staging dir to `%APPDATA%\Arkeo\sync-staging`; we read the status file there.
+#[tauri::command]
+pub fn sync_status() -> SyncStatus {
+    let path = std::env::var_os("APPDATA")
+        .map(std::path::PathBuf::from)
+        .unwrap_or_else(|| std::path::PathBuf::from("."))
+        .join("Arkeo")
+        .join("sync-staging")
+        .join("sync_status.json");
+
+    let text = match std::fs::read_to_string(&path) {
+        Ok(t) => t,
+        Err(_) => return SyncStatus::default(),
+    };
+    let v: serde_json::Value = match serde_json::from_str(&text) {
+        Ok(v) => v,
+        Err(_) => return SyncStatus::default(),
+    };
+    let s = |k: &str| v.get(k).and_then(|x| x.as_str()).map(|x| x.to_string());
+    let i = |k: &str| v.get(k).and_then(|x| x.as_i64()).unwrap_or(0);
+    SyncStatus {
+        configured: true,
+        online: v.get("online").and_then(|x| x.as_bool()).unwrap_or(false),
+        last_attempt: s("last_attempt"),
+        last_success: s("last_success"),
+        pushed: i("pushed"),
+        pulled: i("pulled"),
+        deferred: i("deferred"),
+        instance_id: s("instance_id"),
+    }
+}

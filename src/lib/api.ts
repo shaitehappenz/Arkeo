@@ -19,6 +19,7 @@ import type {
   SettingsDto,
   SettingsPatch,
   InternetStatus,
+  SyncStatus,
   UserInfo,
 } from "./types";
 
@@ -138,6 +139,7 @@ export const api = {
   openScannerUi: (token: string) => call<void>("open_scanner_ui", { token }),
   checkInternet: () => invoke<InternetStatus>("check_internet"),
   appVersion: () => invoke<string>("app_version"),
+  syncStatus: () => invoke<SyncStatus>("sync_status"),
   selectScannerDevice: (token: string, driver: string, device: string) =>
     call<SettingsDto>("select_scanner_device", { token, driver, device }),
 

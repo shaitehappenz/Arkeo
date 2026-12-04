@@ -1,0 +1,19 @@
+# systemd unit for running the sync server directly on a Linux VPS (no Docker).
+# Install: copy to /etc/systemd/system/arkeo-sync.service, then:
+#   sudo systemctl daemon-reload && sudo systemctl enable --now arkeo-sync
+# Put Caddy (or nginx) in front for HTTPS; this binds localhost only.
+[Unit]
+Description=Arkeo central sync server
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=arkeo
+WorkingDirectory=/opt/arkeo/sync
+ExecStart=/usr/bin/python3 server.py --config /opt/arkeo/sync/server.config.json
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

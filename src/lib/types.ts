@@ -130,6 +130,17 @@ export interface InternetStatus {
   via: string;
 }
 
+export interface SyncStatus {
+  configured: boolean;
+  online: boolean;
+  lastAttempt: string | null;
+  lastSuccess: string | null;
+  pushed: number;
+  pulled: number;
+  deferred: number;
+  instanceId: string | null;
+}
+
 export interface ScannerStatus {
   toolFound: boolean;
   path: string;

@@ -1,0 +1,33 @@
+# Turnkey hosting: the sync server + Caddy for automatic HTTPS (Let's Encrypt).
+# 1. Put your server.config.json next to this file (host=127.0.0.1 is fine; Caddy fronts it).
+# 2. Edit the domain in the Caddyfile.
+# 3. docker compose up -d
+services:
+  sync:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    restart: unless-stopped
+    volumes:
+      - ./data:/data
+      - ./server.config.json:/config/server.config.json:ro
+    # Not published to the host directly — Caddy reaches it over the compose network.
+    expose:
+      - "8787"
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    depends_on:
+      - sync
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+volumes:
+  caddy_data:
+  caddy_config:

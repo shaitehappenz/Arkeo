@@ -32,10 +32,10 @@ import urllib.request
 import synclib
 
 # Pushed UP to the central store (centralized + backed up).
-PUSH_TABLES = ["users", "offices", "documents", "budgets"]
+PUSH_TABLES = ["users", "offices", "documents", "budgets", "budget_transactions"]
 # Written BACK into the live app DB (so each machine shows all records).
-# budgets are centralized but not yet mirrored into each app (next increment).
-WRITEBACK_TABLES = ["users", "offices", "documents"]
+# Order matters: budgets before budget_transactions (the child remaps to its parent).
+WRITEBACK_TABLES = ["users", "offices", "budgets", "budget_transactions", "documents"]
 
 # Columns that identify a row's logical identity across machines.
 NATURAL_KEY = {
@@ -112,12 +112,17 @@ def logical_for(table, row, me, archive):
     return f"{table}:{me}:{row.get('id')}", None
 
 
-def build_payload(table, row, user_names):
+def build_payload(table, row, user_names, me):
     d = dict(row)
     if table == "documents":
         d["_scanned_by_username"] = user_names.get(d.get("scanned_by"))
     if table == "budgets":
         d["_created_by_username"] = user_names.get(d.get("created_by"))
+    if table == "budget_transactions":
+        d["_created_by_username"] = user_names.get(d.get("created_by"))
+        # Link to the parent budget by ITS logical id so the child can be
+        # remapped to the locally-written budget on the receiving machine.
+        d["_budget_logical"] = f"budgets:{me}:{d.get('budget_id')}"
     return d
 
 
@@ -144,6 +149,20 @@ def shadow_mark(s, table, logical, rowid):
     s.commit()
 
 
+def shadow_local(s, table, logical):
+    row = s.execute("SELECT local_rowid FROM mirrored WHERE source_table=? AND logical_id=?",
+                    (table, logical)).fetchone()
+    return row[0] if row else None
+
+
+def _mark_mirrored(s, table, source_logical, local_rowid, me):
+    """Record a written-back row under TWO logical ids: the source's logical (so a
+    re-pull skips it) AND the logical this machine WOULD assign on push (so the
+    daemon never re-emits the mirrored row — prevents an instance-scoped-id loop)."""
+    shadow_mark(s, table, source_logical, local_rowid)
+    shadow_mark(s, table, f"{table}:{me}:{local_rowid}", local_rowid)
+
+
 # --- PUSH ------------------------------------------------------------------
 
 def push_all(central: Central, cfg, me, archive, shadow):
@@ -159,7 +178,7 @@ def push_all(central: Central, cfg, me, archive, shadow):
             rows = []
             all_rowids = []
             for r in local:
-                d = build_payload(table, r, user_names)
+                d = build_payload(table, r, user_names, me)
                 rowid = d["id"]
                 all_rowids.append(rowid)
                 # Skip rows we pulled in from others (don't bounce them back up).
@@ -240,6 +259,30 @@ def _apply_one(central, app, shadow, table, rec, valid, archive, cfg):
     if table == "offices":
         _upsert_by_key(app, "offices", "name", payload, valid, update_cols=["is_active"])
         return 1
+    if table == "budgets":
+        if shadow_has(shadow, "budgets", logical):
+            return 0
+        uid = ensure_local_user(app, payload.get("_created_by_username"))
+        data = {k: v for k, v in payload.items() if k in valid and k != "id" and not k.startswith("_")}
+        data["created_by"] = uid
+        cols = ",".join(data); ph = ",".join("?" for _ in data)
+        cur = app.execute(f"INSERT INTO budgets ({cols}) VALUES ({ph})", list(data.values()))
+        _mark_mirrored(shadow, "budgets", logical, cur.lastrowid, cfg["instance_id"])
+        return 1
+    if table == "budget_transactions":
+        if shadow_has(shadow, "budget_transactions", logical):
+            return 0
+        local_budget = shadow_local(shadow, "budgets", payload.get("_budget_logical"))
+        if local_budget is None:
+            return 0  # parent budget not mirrored yet; a later cycle will pick it up
+        uid = ensure_local_user(app, payload.get("_created_by_username"))
+        data = {k: v for k, v in payload.items() if k in valid and k != "id" and not k.startswith("_")}
+        data["budget_id"] = local_budget
+        data["created_by"] = uid
+        cols = ",".join(data); ph = ",".join("?" for _ in data)
+        cur = app.execute(f"INSERT INTO budget_transactions ({cols}) VALUES ({ph})", list(data.values()))
+        _mark_mirrored(shadow, "budget_transactions", logical, cur.lastrowid, cfg["instance_id"])
+        return 1
     if table == "documents":
         if shadow_has(shadow, table, logical):
             return 0
@@ -313,15 +356,46 @@ def run_cycle(cfg):
     central = Central(cfg["central_url"], cfg["auth_token"], cfg.get("insecure_tls", False))
     if not central.health():
         print(f"[{synclib.now_iso()}] offline / server unreachable - deferring")
+        _write_status(cfg, online=False, pushed=0, pulled=0, deferred=1)
         return {"pushed": 0, "pulled": 0, "deferred": 1}
     shadow = open_shadow(cfg)
     try:
         pushed = push_all(central, cfg, me, archive, shadow)
         pulled, deferred = pull_all(central, cfg, me, archive, shadow)
         print(f"[{synclib.now_iso()}] {me}: pushed={pushed} pulled={pulled} deferred={deferred}")
+        _write_status(cfg, online=True, pushed=pushed, pulled=pulled, deferred=deferred)
         return {"pushed": pushed, "pulled": pulled, "deferred": deferred}
     finally:
         shadow.close()
+
+
+def _write_status(cfg, online, pushed, pulled, deferred):
+    """Drop a small status file Arkeo reads to show a live sync indicator."""
+    staging = synclib.expand(cfg.get("staging_dir") or os.getcwd())
+    os.makedirs(staging, exist_ok=True)
+    path = os.path.join(staging, "sync_status.json")
+    prev = {}
+    if os.path.isfile(path):
+        try:
+            with open(path, encoding="utf-8") as fh:
+                prev = json.load(fh)
+        except Exception:
+            prev = {}
+    now = synclib.now_iso()
+    succeeded = online and deferred == 0
+    status = {
+        "instance_id": cfg.get("instance_id"),
+        "central_url": cfg.get("central_url"),
+        "online": bool(online),
+        "last_attempt": now,
+        "last_success": now if succeeded else prev.get("last_success"),
+        "pushed": pushed, "pulled": pulled, "deferred": deferred,
+    }
+    try:
+        with open(path, "w", encoding="utf-8") as fh:
+            json.dump(status, fh)
+    except OSError:
+        pass
 
 
 def main():
