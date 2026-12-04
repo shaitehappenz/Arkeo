@@ -22,29 +22,22 @@ $root = Split-Path -Parent $PSScriptRoot
 
 Write-Host "Releasing Arkeo v$Version" -ForegroundColor Cyan
 
-# --- tauri.conf.json ---
-$confPath = Join-Path $root "src-tauri/tauri.conf.json"
-$conf = Get-Content $confPath -Raw | ConvertFrom-Json
-$conf.version = $Version
-($conf | ConvertTo-Json -Depth 50) | Set-Content $confPath -Encoding utf8
-
-# --- package.json ---
-$pkgPath = Join-Path $root "package.json"
-$pkg = Get-Content $pkgPath -Raw | ConvertFrom-Json
-$pkg.version = $Version
-($pkg | ConvertTo-Json -Depth 50) | Set-Content $pkgPath -Encoding utf8
-
-# --- Cargo.toml (first version = line under [package]) ---
-$cargoPath = Join-Path $root "src-tauri/Cargo.toml"
-$cargo = Get-Content $cargoPath
-$done = $false
-$cargo = $cargo | ForEach-Object {
-  if (-not $done -and $_ -match '^\s*version\s*=\s*".*"\s*$') {
-    $done = $true
-    "version = `"$Version`""
-  } else { $_ }
+# Replace only the version field via regex so file formatting (and single-element
+# JSON arrays like "targets": ["nsis"]) are left untouched.
+function Set-JsonVersion($path, $version) {
+  $text = Get-Content $path -Raw
+  $new = [regex]::Replace($text, '("version"\s*:\s*")[0-9]+\.[0-9]+\.[0-9]+(")', "`${1}$version`$2", 1)
+  Set-Content $path $new -Encoding utf8 -NoNewline
 }
-$cargo | Set-Content $cargoPath -Encoding utf8
+
+Set-JsonVersion (Join-Path $root "src-tauri/tauri.conf.json") $Version
+Set-JsonVersion (Join-Path $root "package.json") $Version
+
+# --- Cargo.toml: the first `version = "..."` (the one under [package]) ---
+$cargoPath = Join-Path $root "src-tauri/Cargo.toml"
+$cargoText = Get-Content $cargoPath -Raw
+$cargoNew = [regex]::Replace($cargoText, '(?m)^(version\s*=\s*")[0-9]+\.[0-9]+\.[0-9]+(")', "`${1}$Version`$2", 1)
+Set-Content $cargoPath $cargoNew -Encoding utf8 -NoNewline
 
 Write-Host "Updated version to $Version in config files." -ForegroundColor Green
 
