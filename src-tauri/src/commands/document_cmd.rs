@@ -17,7 +17,7 @@ pub fn scan_document(
     metadata: ScanMetadata,
 ) -> AppResult<DocumentDto> {
     let session = require_session(&state, &token)?;
-    rbac::require(&session, &[Role::Encoder, Role::SuperAdmin])?;
+    rbac::require(&session, &[Role::Receiving, Role::Officer, Role::SuperAdmin])?;
     documents::validate_metadata(&metadata)?;
 
     let cfg = settings::load(&state.pool)?;
@@ -97,8 +97,8 @@ pub fn get_document(
     let session = require_session(&state, &token)?;
     let cfg = settings::load(&state.pool)?;
     let doc = documents::get(&state.pool, id, cfg.overdue_hours)?;
-    // Encoders may only view their own documents.
-    if session.role == Role::Encoder && doc.scanned_by != session.user_id {
+    // Receiving staff may only view their own scans.
+    if session.role == Role::Receiving && doc.scanned_by != session.user_id {
         return Err(AppError::ErrForbidden);
     }
     Ok(doc)
@@ -112,15 +112,12 @@ pub fn change_status(
     new_status: String,
 ) -> AppResult<DocumentDto> {
     let session = require_session(&state, &token)?;
+    // Receiving staff scan only; processing (status changes) is Officer and up.
+    rbac::require(&session, &[Role::Officer, Role::Admin, Role::SuperAdmin])?;
     let next = DocStatus::parse(&new_status)?;
 
     let conn = crate::db::conn(&state.pool)?;
-    let (owner, old_status) = documents::owner_and_status(&conn, id)?;
-
-    // Encoders can only change status of documents they handle.
-    if session.role == Role::Encoder && owner != session.user_id {
-        return Err(AppError::ErrForbidden);
-    }
+    let (_owner, old_status) = documents::owner_and_status(&conn, id)?;
 
     documents::apply_status_change(&conn, id, &old_status, next, session.user_id)?;
     drop(conn);
@@ -156,13 +153,10 @@ pub fn set_archived(
     archived: bool,
 ) -> AppResult<DocumentDto> {
     let session = require_session(&state, &token)?;
+    // Archiving is a processing action — Officer and up, not Receiving.
+    rbac::require(&session, &[Role::Officer, Role::Admin, Role::SuperAdmin])?;
 
     let conn = crate::db::conn(&state.pool)?;
-    let (owner, _status) = documents::owner_and_status(&conn, id)?;
-    // Encoders can only archive their own documents.
-    if session.role == Role::Encoder && owner != session.user_id {
-        return Err(AppError::ErrForbidden);
-    }
     documents::set_archived(&conn, id, archived)?;
     drop(conn);
 
@@ -224,8 +218,8 @@ pub fn open_document(
     let path = documents::file_path(&conn, id)?;
     drop(conn);
 
-    // Encoders may only open their own documents.
-    if session.role == Role::Encoder {
+    // Receiving staff may only open their own scans.
+    if session.role == Role::Receiving {
         let conn = crate::db::conn(&state.pool)?;
         let (owner, _) = documents::owner_and_status(&conn, id)?;
         if owner != session.user_id {
@@ -248,7 +242,7 @@ pub fn open_document(
     open::open_path(&path)
 }
 
-/// Resolve a document's on-disk path, enforcing encoder-own access and that the
+/// Resolve a document's on-disk path, enforcing receiving-own access and that the
 /// file lives inside the configured archive folder.
 fn safe_document_path(
     state: &AppState,
@@ -257,7 +251,7 @@ fn safe_document_path(
 ) -> AppResult<String> {
     let conn = crate::db::conn(&state.pool)?;
     let path = documents::file_path(&conn, id)?;
-    if session.role == Role::Encoder {
+    if session.role == Role::Receiving {
         let (owner, _) = documents::owner_and_status(&conn, id)?;
         if owner != session.user_id {
             return Err(AppError::ErrForbidden);

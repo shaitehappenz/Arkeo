@@ -207,7 +207,7 @@ documents) is **off by default**. Before turning it on, understand the tradeoffs
 - User foreign keys are remapped by **username**, not numeric id. A pulled
   document's scanner is matched to a local user of the same name; if none
   exists, a **placeholder user is created inactive** (`is_active=0`, role
-  Encoder) so it can't log in but history stays attributable.
+  Receiving) so it can't log in but history stays attributable.
 - **`file_path` is never rewritten** in the live DB — doing so would break the
   app's built-in PDF viewer. The CloudGate reference lives only in the central
   manifest.

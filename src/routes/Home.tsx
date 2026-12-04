@@ -25,7 +25,7 @@ export function Home() {
   const [recent, setRecent] = React.useState<DocumentDto[]>([]);
   const [scanner, setScanner] = React.useState<ScannerStatus | null>(null);
 
-  const canScan = role === "Encoder" || role === "SuperAdmin";
+  const canScan = role === "Receiving" || role === "Officer" || role === "SuperAdmin";
   const canSeeStatus = role === "SuperAdmin"; // scanner status check is a settings read
 
   const load = React.useCallback(async () => {
@@ -105,7 +105,8 @@ export function Home() {
               </Button>
             ) : (
               <p className="text-sm text-slate-300">
-                Your role monitors documents. Scanning is done by Encoders.
+                Your role monitors documents. Scanning is done by Receiving and
+                Officer staff.
               </p>
             )}
           </CardContent>

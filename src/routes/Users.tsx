@@ -33,7 +33,7 @@ import { Badge } from "@/components/ui/badge";
 import { toast } from "@/components/ui/use-toast";
 import { formatDate } from "@/lib/utils";
 
-const ROLES: Role[] = ["SuperAdmin", "Admin", "Encoder"];
+const ROLES: Role[] = ["SuperAdmin", "Admin", "Officer", "Receiving"];
 
 export function Users() {
   const { token } = useAuth();
@@ -185,7 +185,7 @@ function CreateUserDialog({
   const { token } = useAuth();
   const [username, setUsername] = React.useState("");
   const [password, setPassword] = React.useState("");
-  const [role, setRole] = React.useState<Role>("Encoder");
+  const [role, setRole] = React.useState<Role>("Receiving");
   const [error, setError] = React.useState<string | null>(null);
 
   async function submit(e: React.FormEvent) {
@@ -197,7 +197,7 @@ function CreateUserDialog({
       toast({ variant: "success", title: "User created" });
       setUsername("");
       setPassword("");
-      setRole("Encoder");
+      setRole("Receiving");
       onOpenChange(false);
       onCreated();
     } catch (err) {

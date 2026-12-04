@@ -27,9 +27,9 @@ interface NavItem {
 }
 
 const NAV: NavItem[] = [
-  { to: "/", label: "Home", icon: Home, roles: ["SuperAdmin", "Admin", "Encoder"] },
-  { to: "/documents", label: "Documents", icon: FileText, roles: ["SuperAdmin", "Admin", "Encoder"] },
-  { to: "/budget", label: "Budget", icon: Wallet, roles: ["SuperAdmin", "Admin", "Encoder"] },
+  { to: "/", label: "Home", icon: Home, roles: ["SuperAdmin", "Admin", "Officer", "Receiving"] },
+  { to: "/documents", label: "Documents", icon: FileText, roles: ["SuperAdmin", "Admin", "Officer", "Receiving"] },
+  { to: "/budget", label: "Budget", icon: Wallet, roles: ["SuperAdmin", "Admin", "Officer"] },
   { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard, roles: ["SuperAdmin", "Admin"] },
   { to: "/monitoring", label: "Monitoring", icon: Activity, roles: ["SuperAdmin", "Admin"] },
   { to: "/users", label: "Users", icon: Users, roles: ["SuperAdmin"] },
@@ -43,11 +43,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   const items = NAV.filter((n) => role && n.roles.includes(role));
 
-  // Ctrl+N global shortcut for new scan (Encoders/SuperAdmin land on Home scan).
+  // Ctrl+N global shortcut for new scan (scanning roles land on Home scan).
   React.useEffect(() => {
     const handler = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "n") {
-        if (role === "Encoder" || role === "SuperAdmin") {
+        if (role === "Receiving" || role === "Officer" || role === "SuperAdmin") {
           e.preventDefault();
           navigate("/?scan=1");
         }

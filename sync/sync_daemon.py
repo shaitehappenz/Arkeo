@@ -214,7 +214,7 @@ def ensure_local_user(appconn, username):
     appconn.execute(
         "INSERT INTO users (username, password_hash, role, is_active, force_pw_change, created_at) "
         "VALUES (?,?,?,0,0,?)",
-        (username, "x-synced-placeholder", "Encoder", synclib.now_iso()),
+        (username, "x-synced-placeholder", "Receiving", synclib.now_iso()),
     )
     return appconn.execute("SELECT id FROM users WHERE username=?", (username,)).fetchone()["id"]
 

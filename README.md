@@ -43,13 +43,14 @@ On first run the app seeds one Super Admin account:
 - Username: `admin`
 - Password: `ChangeMe!123`
 
-You are required to change the password immediately on first login. No other accounts are seeded; create Admin and Encoder users from the Users page.
+You are required to change the password immediately on first login. No other accounts are seeded; create Admin, Officer, and Receiving users from the Users page.
 
 ## Roles
 
 - **Super Admin** — full control: users, settings, deletion, audit, status override.
-- **Admin** — dashboards, monitoring, view all documents, change status, resend notifications.
-- **Encoder** — scan documents, enter metadata, view and update status of their own documents.
+- **Admin** — dashboards, monitoring, view all documents, change status, budget monitor, resend notifications.
+- **Officer** — scan documents, view all records, process documents (status/archive), and use the budget monitor.
+- **Receiving** — scan documents and view only their own scans. No budget, monitoring, or admin access.
 
 All authorization is enforced in the Rust backend; the UI only hides what a role cannot use.
 

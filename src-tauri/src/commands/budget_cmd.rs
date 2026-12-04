@@ -1,4 +1,4 @@
-use crate::audit;
+﻿use crate::audit;
 use crate::budget::{self, BudgetDto, BudgetOverviewDto, BudgetTransactionDto};
 use crate::commands::auth_cmd::require_session;
 use crate::error::AppResult;
@@ -46,7 +46,7 @@ pub fn create_budget(
     initial_amount: i64,
 ) -> AppResult<BudgetDto> {
     let session = require_session(&state, &token)?;
-    rbac::require(&session, &[Role::Encoder, Role::Admin, Role::SuperAdmin])?;
+    rbac::require(&session, &[Role::Officer, Role::Admin, Role::SuperAdmin])?;
     let c = crate::db::conn(&state.pool)?;
     let budget = budget::create(&c, &title, description.as_deref(), initial_amount, session.user_id)?;
     audit::log(
@@ -68,7 +68,7 @@ pub fn update_budget(
     description: Option<String>,
 ) -> AppResult<BudgetDto> {
     let session = require_session(&state, &token)?;
-    rbac::require(&session, &[Role::Encoder, Role::Admin, Role::SuperAdmin])?;
+    rbac::require(&session, &[Role::Officer, Role::Admin, Role::SuperAdmin])?;
     let c = crate::db::conn(&state.pool)?;
     let budget = budget::update(&c, id, &title, description.as_deref())?;
     audit::log(
@@ -96,7 +96,7 @@ pub fn add_budget_transaction(
     reference: Option<String>,
 ) -> AppResult<BudgetDto> {
     let session = require_session(&state, &token)?;
-    rbac::require(&session, &[Role::Encoder, Role::Admin, Role::SuperAdmin])?;
+    rbac::require(&session, &[Role::Officer, Role::Admin, Role::SuperAdmin])?;
     let mut c = crate::db::conn(&state.pool)?;
     let budget = budget::add_transaction(
         &mut c,

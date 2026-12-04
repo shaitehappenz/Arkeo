@@ -1,6 +1,6 @@
 // DTO mirrors of the Rust backend types. Keep in sync with src-tauri/src.
 
-export type Role = "SuperAdmin" | "Admin" | "Encoder";
+export type Role = "SuperAdmin" | "Admin" | "Officer" | "Receiving";
 
 export type DocStatus =
   | "Received"

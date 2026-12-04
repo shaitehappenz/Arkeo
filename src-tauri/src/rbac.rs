@@ -6,7 +6,10 @@ use serde::{Deserialize, Serialize};
 pub enum Role {
     SuperAdmin,
     Admin,
-    Encoder,
+    /// Can scan, see all records, process documents, and use the budget monitor.
+    Officer,
+    /// Receiving desk: can scan and see only their own scans. Nothing else.
+    Receiving,
 }
 
 impl Role {
@@ -14,7 +17,8 @@ impl Role {
         match self {
             Role::SuperAdmin => "SuperAdmin",
             Role::Admin => "Admin",
-            Role::Encoder => "Encoder",
+            Role::Officer => "Officer",
+            Role::Receiving => "Receiving",
         }
     }
 
@@ -22,7 +26,8 @@ impl Role {
         match s {
             "SuperAdmin" => Ok(Role::SuperAdmin),
             "Admin" => Ok(Role::Admin),
-            "Encoder" => Ok(Role::Encoder),
+            "Officer" => Ok(Role::Officer),
+            "Receiving" => Ok(Role::Receiving),
             other => Err(AppError::ErrValidation(format!("unknown role: {other}"))),
         }
     }
@@ -63,7 +68,7 @@ mod tests {
 
     #[test]
     fn denies_unlisted_role() {
-        let s = session(Role::Encoder);
+        let s = session(Role::Receiving);
         assert!(matches!(
             require(&s, &[Role::SuperAdmin]),
             Err(AppError::ErrForbidden)
@@ -72,9 +77,10 @@ mod tests {
 
     #[test]
     fn role_parse_roundtrip() {
-        for r in [Role::SuperAdmin, Role::Admin, Role::Encoder] {
+        for r in [Role::SuperAdmin, Role::Admin, Role::Officer, Role::Receiving] {
             assert_eq!(Role::parse(r.as_str()).unwrap(), r);
         }
         assert!(Role::parse("Nope").is_err());
+        assert!(Role::parse("Encoder").is_err());
     }
 }

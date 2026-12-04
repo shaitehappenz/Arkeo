@@ -19,11 +19,26 @@ fn migrations() -> Vec<Migration> {
         (5, "budget tracking", m005_budget),
         (6, "budget transaction report fields", m006_budget_tx_fields),
         (7, "document owner email", m007_owner_email),
+        (8, "officer and receiving roles", m008_roles),
     ]
 }
 
 /// Apply all migrations not yet recorded in `schema_version`.
+///
+/// Foreign-key enforcement is turned OFF for the duration of migrations (and
+/// restored afterward) so that migrations which rebuild a referenced table
+/// (SQLite's drop-and-recreate pattern, e.g. changing a CHECK constraint on
+/// `users`) don't trip FK constraint checks. This matches SQLite's documented
+/// table-redefinition procedure. FK toggling must happen outside any transaction.
 pub fn run(conn: &mut Connection) -> AppResult<()> {
+    conn.execute_batch("PRAGMA foreign_keys = OFF;")?;
+    let result = run_migrations(conn);
+    // Restore enforcement for normal app use on this (pooled) connection.
+    let _ = conn.execute_batch("PRAGMA foreign_keys = ON;");
+    result
+}
+
+fn run_migrations(conn: &mut Connection) -> AppResult<()> {
     conn.execute(
         "CREATE TABLE IF NOT EXISTS schema_version (
             version    INTEGER PRIMARY KEY,
@@ -312,5 +327,39 @@ fn m006_budget_tx_fields(conn: &Connection) -> AppResult<()> {
 /// as an additional notification recipient. Existing rows get NULL.
 fn m007_owner_email(conn: &Connection) -> AppResult<()> {
     conn.execute_batch("ALTER TABLE documents ADD COLUMN owner_email TEXT;")?;
+    Ok(())
+}
+
+/// Migration 8: replace the single `Encoder` role with two task-specific roles:
+/// - `Receiving` — scan only, sees only their own scans.
+/// - `Officer`   — scan, see all records, process documents, use the budget monitor.
+/// SQLite cannot alter a CHECK constraint in place, so rebuild `users`. Existing
+/// `Encoder` accounts are migrated to `Officer` (the closest capability match).
+/// FK enforcement is off for the whole migration run (see `run`), so dropping the
+/// referenced `users` table is safe; row ids are preserved so every foreign key
+/// (documents.scanned_by, budgets.created_by, etc.) stays valid.
+fn m008_roles(conn: &Connection) -> AppResult<()> {
+    conn.execute_batch(
+        r#"
+        CREATE TABLE users_new (
+            id              INTEGER PRIMARY KEY AUTOINCREMENT,
+            username        TEXT NOT NULL UNIQUE,
+            password_hash   TEXT NOT NULL,
+            role            TEXT NOT NULL CHECK(role IN ('SuperAdmin','Admin','Officer','Receiving')),
+            is_active       INTEGER NOT NULL DEFAULT 1,
+            force_pw_change INTEGER NOT NULL DEFAULT 0,
+            created_at      TEXT NOT NULL
+        );
+
+        INSERT INTO users_new (id, username, password_hash, role, is_active, force_pw_change, created_at)
+        SELECT id, username, password_hash,
+               CASE role WHEN 'Encoder' THEN 'Officer' ELSE role END,
+               is_active, force_pw_change, created_at
+        FROM users;
+
+        DROP TABLE users;
+        ALTER TABLE users_new RENAME TO users;
+        "#,
+    )?;
     Ok(())
 }

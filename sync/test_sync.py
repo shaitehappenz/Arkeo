@@ -59,7 +59,7 @@ CREATE TABLE users (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     username TEXT NOT NULL UNIQUE,
     password_hash TEXT NOT NULL,
-    role TEXT NOT NULL CHECK(role IN ('SuperAdmin','Admin','Encoder')),
+    role TEXT NOT NULL CHECK(role IN ('SuperAdmin','Admin','Officer','Receiving')),
     is_active INTEGER NOT NULL DEFAULT 1,
     force_pw_change INTEGER NOT NULL DEFAULT 0,
     created_at TEXT NOT NULL
@@ -98,7 +98,7 @@ def make_app_db(path: str, instance_id: str, archive: str) -> None:
     conn.execute(
         "INSERT INTO users (username, password_hash, role, is_active, force_pw_change, created_at) "
         "VALUES (?,?,?,1,0,?)",
-        (f"encoder{instance_id}", "x", "Encoder", synclib.now_iso()),
+        (f"officer{instance_id}", "x", "Officer", synclib.now_iso()),
     )
     conn.execute("INSERT INTO settings (key, value) VALUES ('archive_folder', ?)", (archive,))
     conn.execute(

@@ -125,7 +125,7 @@ mod tests {
     #[test]
     fn logout_removes_session() {
         let store = SessionStore::new(Duration::from_secs(60));
-        let token = store.create(1, "admin".into(), Role::Encoder, false);
+        let token = store.create(1, "admin".into(), Role::Officer, false);
         store.remove(&token);
         assert!(store.validate(&token).is_err());
     }

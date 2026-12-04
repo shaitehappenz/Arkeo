@@ -161,7 +161,7 @@ pub fn insert_document(
     Ok(conn.last_insert_rowid())
 }
 
-/// List documents visible to the caller. Encoders see only their own.
+/// List documents visible to the caller. Receiving staff see only their own.
 pub fn list(
     pool: &DbPool,
     role: Role,
@@ -176,7 +176,7 @@ pub fn list(
     );
     let mut args: Vec<Box<dyn rusqlite::types::ToSql>> = Vec::new();
 
-    if role == Role::Encoder {
+    if role == Role::Receiving {
         sql.push_str(" AND d.scanned_by = ?");
         args.push(Box::new(user_id));
     }
