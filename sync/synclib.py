@@ -85,6 +85,19 @@ def load_config(path: str) -> dict:
     return cfg
 
 
+def load_config_raw(path: str) -> dict:
+    """Config loader for the HTTP sync client (central is a URL, not a file).
+    Expands local paths and resolves the per-machine instance id."""
+    with open(path, "r", encoding="utf-8-sig") as fh:
+        cfg = json.load(fh)
+    cfg["app_db_path"] = expand(cfg["app_db_path"])
+    cfg["staging_dir"] = expand(cfg.get("staging_dir", ""))
+    if cfg.get("archive_folder"):
+        cfg["archive_folder"] = expand(cfg["archive_folder"])
+    cfg["instance_id"] = resolve_instance_id(cfg)
+    return cfg
+
+
 # --- sqlite ----------------------------------------------------------------
 
 def connect(db_path: str, readonly: bool = False) -> sqlite3.Connection:

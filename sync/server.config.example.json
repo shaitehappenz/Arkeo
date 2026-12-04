@@ -1,0 +1,16 @@
+{
+  "_comment": "Config for the central sync server (server.py). Runs on ONE always-on, internet-reachable host.",
+
+  "central_db_path": "./data/central.db",
+  "blob_dir": "./data/blobs",
+
+  "token": "CHANGE-ME-to-a-long-random-secret",
+  "_token_note": "Shared bearer secret. Every client must send the same token. Generate e.g. with: python -c \"import secrets;print(secrets.token_urlsafe(32))\"",
+
+  "host": "0.0.0.0",
+  "port": 8787,
+
+  "tls_cert": "",
+  "tls_key": "",
+  "_tls_note": "Leave blank to serve plain HTTP (only safe behind a TLS-terminating proxy like Caddy/nginx, or a host that provides HTTPS). To let the server speak HTTPS directly, point these at a fullchain cert and private key (PEM)."
+}

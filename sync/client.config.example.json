@@ -1,0 +1,22 @@
+{
+  "_comment": "Copy to client.config.json on EACH of the 5 machines. The same file works everywhere; instance_id auto-assigns per machine.",
+
+  "instance_id": "auto",
+
+  "app_db_path": "%APPDATA%\\Arkeo\\arkeo.db",
+  "archive_folder": "",
+  "_archive_note": "Blank = read the archive folder from Arkeo's own settings table.",
+
+  "central_url": "https://sync.yourdomain.gov.ph",
+  "auth_token": "CHANGE-ME-to-match-the-server-token",
+  "insecure_tls": false,
+  "_insecure_note": "Set true ONLY if the server uses a self-signed certificate you trust (skips certificate verification).",
+
+  "poll_interval_seconds": 15,
+
+  "enable_writeback": true,
+  "writeback_dry_run": false,
+  "_writeback_note": "true = this machine's Arkeo also RECEIVES the other machines' documents/users/offices so it shows all records. Keep dry_run true for a first run to log what would be written without touching the live DB.",
+
+  "staging_dir": "%APPDATA%\\Arkeo\\sync-staging"
+}
