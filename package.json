@@ -1,7 +1,7 @@
 {
   "name": "arkeo",
   "private": true,
-  "version": "0.3.0",
+  "version": "0.4.0",
   "type": "module",
   "description": "Arkeo â€” The Provincial Administrator's Document Vault",
   "scripts": {
