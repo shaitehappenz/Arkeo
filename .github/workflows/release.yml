@@ -33,6 +33,19 @@ jobs:
       - name: Install frontend dependencies
         run: npm install
 
+      # Defensive: tauri-action parses these JSON files, and a UTF-8 BOM (which
+      # Windows editors/PowerShell can prepend) makes the parse fail. Rewrite them
+      # without a BOM so a release can never break on that again, however edited.
+      - name: Normalize config encoding (strip any UTF-8 BOM)
+        shell: pwsh
+        run: |
+          $nobom = New-Object System.Text.UTF8Encoding($false)
+          foreach ($f in @("package.json", "src-tauri/tauri.conf.json", "src-tauri/Cargo.toml")) {
+            $t = [System.IO.File]::ReadAllText((Join-Path $PWD $f))
+            [System.IO.File]::WriteAllText((Join-Path $PWD $f), $t, $nobom)
+          }
+          Write-Host "Config files normalized to UTF-8 (no BOM)."
+
       - name: Build, sign, and publish the release
         uses: tauri-apps/tauri-action@v0
         env:
