@@ -116,8 +116,38 @@ def main():
     migrate_import.import_bundle(srv, b2)
     after = c.execute("SELECT COUNT(*) FROM sync_records").fetchone()[0]
     check("re-import is idempotent (no new records)", after == before, f"{before} -> {after}")
-
     c.close()
+
+    # === BULK import: a folder bundle + a ZIPPED bundle in one directory ===
+    print("[migrate] bulk import of a folder + a zipped bundle")
+    import zipfile
+    central2 = os.path.join(work, "central2", "central.db")
+    blob2 = os.path.join(work, "central2", "blobs")
+    bundles_dir = os.path.join(work, "collected")
+    os.makedirs(bundles_dir, exist_ok=True)
+    # PC3 as a plain folder.
+    b3 = make_bundle(work, "PC3", [("Memo-C", b"%PDF c " + b"C" * 300)])
+    shutil.copytree(b3, os.path.join(bundles_dir, os.path.basename(b3)))
+    # PC4 zipped (as staff would put on a USB).
+    b4 = make_bundle(work, "PC4", [("Memo-D", b"%PDF d " + b"D" * 300)])
+    zip_path = os.path.join(bundles_dir, "migration-PC4.zip")
+    with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as zf:
+        for base, _dirs, files in os.walk(b4):
+            for f in files:
+                full = os.path.join(base, f)
+                zf.write(full, os.path.relpath(full, os.path.dirname(b4)))
+
+    srv2 = server.Server({"central_db_path": central2, "blob_dir": blob2, "token": "x"})
+    sources = migrate_import.collect_bundles([], bundles_dir)
+    check("bulk collect found both bundles (folder + zip)", len(sources) == 2, f"got {len(sources)}")
+    count, records = migrate_import.import_all(srv2, sources)
+    check("bulk import processed 2 bundles", count == 2, f"got {count}")
+    c2 = sqlite3.connect(central2); c2.row_factory = sqlite3.Row
+    d = c2.execute("SELECT COUNT(DISTINCT document_type) FROM "
+                   "(SELECT json_extract(payload_json,'$.document_type') AS document_type "
+                   " FROM sync_records WHERE source_table='documents')").fetchone()[0]
+    check("both PC3 (folder) and PC4 (zip) documents imported", d == 2, f"got {d}")
+    c2.close()
     print(f"\n{'='*44}\nRESULT: {PASS} passed, {FAIL} failed\n{'='*44}")
     shutil.rmtree(work, ignore_errors=True)
     return 0 if FAIL == 0 else 1

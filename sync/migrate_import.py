@@ -20,8 +20,11 @@ from __future__ import annotations
 import argparse
 import glob
 import os
+import shutil
 import sqlite3
 import sys
+import tempfile
+import zipfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import synclib      # noqa: E402
@@ -71,29 +74,74 @@ def import_bundle(srv: "server.Server", bundle_dir: str) -> tuple[str, int]:
     return instance, total
 
 
+def _find_db_dir(root: str) -> str | None:
+    """Return the folder containing arkeo.db within `root` (root or one level in)."""
+    if os.path.isfile(os.path.join(root, "arkeo.db")):
+        return root
+    for name in sorted(os.listdir(root)):
+        sub = os.path.join(root, name)
+        if os.path.isdir(sub) and os.path.isfile(os.path.join(sub, "arkeo.db")):
+            return sub
+    return None
+
+
+def collect_bundles(paths: list[str], bundles_dir: str | None) -> list[str]:
+    """Gather bundle sources: explicit folders/zips plus everything in a directory.
+    Accepts both bundle FOLDERS and .zip files (zips are expanded at import time)."""
+    out: list[str] = list(paths)
+    if bundles_dir:
+        for p in sorted(glob.glob(os.path.join(bundles_dir, "*"))):
+            if p.lower().endswith(".zip"):
+                out.append(p)
+            elif os.path.isdir(p) and _find_db_dir(p):
+                out.append(p)
+    return out
+
+
+def import_all(srv: "server.Server", sources: list[str]) -> tuple[int, int]:
+    """Import every bundle (folder or .zip). Returns (bundle_count, record_count)."""
+    grand = 0
+    done = 0
+    for src in sources:
+        tmp = None
+        try:
+            if src.lower().endswith(".zip"):
+                tmp = tempfile.mkdtemp(prefix="arkeo_bundle_")
+                with zipfile.ZipFile(src) as zf:
+                    zf.extractall(tmp)
+                bundle_dir = _find_db_dir(tmp)
+                if not bundle_dir:
+                    print(f"  SKIP {os.path.basename(src)}: no arkeo.db inside zip")
+                    continue
+            else:
+                bundle_dir = _find_db_dir(src) or src
+            inst, n = import_bundle(srv, bundle_dir)
+            print(f"  imported {os.path.basename(src)}  (instance {inst}): {n} records")
+            grand += n
+            done += 1
+        except Exception as e:
+            print(f"  ERROR importing {os.path.basename(src)}: {e}")
+        finally:
+            if tmp:
+                shutil.rmtree(tmp, ignore_errors=True)
+    return done, grand
+
+
 def main():
     ap = argparse.ArgumentParser(description="Import Arkeo backup bundles into the central store")
     ap.add_argument("--central-db", required=True)
     ap.add_argument("--blob-dir", required=True)
-    ap.add_argument("--bundle", action="append", default=[], help="a bundle folder (repeatable)")
-    ap.add_argument("--bundles-dir", help="a folder containing many bundle folders")
+    ap.add_argument("--bundle", action="append", default=[], help="a bundle folder or .zip (repeatable)")
+    ap.add_argument("--bundles-dir", help="a folder holding many bundle folders and/or .zip files")
     args = ap.parse_args()
 
-    bundles = list(args.bundle)
-    if args.bundles_dir:
-        for d in sorted(glob.glob(os.path.join(args.bundles_dir, "*"))):
-            if os.path.isdir(d) and os.path.isfile(os.path.join(d, "arkeo.db")):
-                bundles.append(d)
-    if not bundles:
-        raise SystemExit("No bundles given. Use --bundle or --bundles-dir.")
+    sources = collect_bundles(args.bundle, args.bundles_dir)
+    if not sources:
+        raise SystemExit("No bundles found. Use --bundle or --bundles-dir.")
 
     srv = server.Server({"central_db_path": args.central_db, "blob_dir": args.blob_dir, "token": "import"})
-    grand = 0
-    for b in bundles:
-        inst, n = import_bundle(srv, b)
-        print(f"  imported {os.path.basename(b)}  (instance {inst}): {n} records")
-        grand += n
-    print(f"Done. {len(bundles)} bundle(s), {grand} records applied to {args.central_db}.")
+    count, grand = import_all(srv, sources)
+    print(f"Done. {count} bundle(s), {grand} records applied to {args.central_db}.")
 
 
 if __name__ == "__main__":
