@@ -10,4 +10,6 @@ VOLUME ["/data"]
 ENV PYTHONUNBUFFERED=1
 EXPOSE 8787
 
-CMD ["python", "server.py", "--config", "/config/server.config.json"]
+# Token comes from the ARKEO_SYNC_TOKEN env var (a Fly secret), paths default to
+# /data. docker-compose overrides this to use a mounted config file instead.
+CMD ["python", "server.py"]

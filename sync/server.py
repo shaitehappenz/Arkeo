@@ -315,12 +315,41 @@ def serve(cfg: dict):
     httpd.serve_forever()
 
 
+def build_config(config_path: str | None) -> dict:
+    """Config precedence: environment variables override the JSON file, which
+    overrides built-in defaults. Env is how hosted deploys (Fly.io, Docker)
+    supply the secret token without committing it to the repo."""
+    cfg: dict = {
+        "central_db_path": "/data/central.db",
+        "blob_dir": "/data/blobs",
+        "host": "0.0.0.0",
+        "port": 8787,
+        "token": "",
+    }
+    if config_path and os.path.isfile(config_path):
+        with open(config_path, "r", encoding="utf-8-sig") as fh:
+            cfg.update(json.load(fh))
+    env = os.environ
+    if env.get("ARKEO_SYNC_TOKEN"):
+        cfg["token"] = env["ARKEO_SYNC_TOKEN"]
+    if env.get("ARKEO_CENTRAL_DB_PATH"):
+        cfg["central_db_path"] = env["ARKEO_CENTRAL_DB_PATH"]
+    if env.get("ARKEO_BLOB_DIR"):
+        cfg["blob_dir"] = env["ARKEO_BLOB_DIR"]
+    if env.get("ARKEO_HOST"):
+        cfg["host"] = env["ARKEO_HOST"]
+    if env.get("PORT") or env.get("ARKEO_PORT"):
+        cfg["port"] = int(env.get("PORT") or env.get("ARKEO_PORT"))
+    return cfg
+
+
 def main():
     ap = argparse.ArgumentParser(description="Arkeo central sync server")
-    ap.add_argument("--config", required=True)
+    ap.add_argument("--config", default=None, help="optional JSON config; env vars override it")
     args = ap.parse_args()
-    with open(args.config, "r", encoding="utf-8-sig") as fh:
-        cfg = json.load(fh)
+    cfg = build_config(args.config)
+    if not str(cfg.get("token", "")).strip():
+        raise SystemExit("No token set. Provide ARKEO_SYNC_TOKEN env var or a 'token' in --config.")
     serve(cfg)
 
 

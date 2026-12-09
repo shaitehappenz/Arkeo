@@ -10,6 +10,11 @@ primary_region = "sin"   # Singapore — closest Fly region to the Philippines
 [build]
   dockerfile = "deploy/Dockerfile"
 
+[env]
+  ARKEO_CENTRAL_DB_PATH = "/data/central.db"
+  ARKEO_BLOB_DIR = "/data/blobs"
+  ARKEO_PORT = "8787"
+
 [[mounts]]
   source = "arkeo_data"
   destination = "/data"

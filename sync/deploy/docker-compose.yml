@@ -8,6 +8,7 @@ services:
       context: ..
       dockerfile: deploy/Dockerfile
     restart: unless-stopped
+    command: ["python", "server.py", "--config", "/config/server.config.json"]
     volumes:
       - ./data:/data
       - ./server.config.json:/config/server.config.json:ro
