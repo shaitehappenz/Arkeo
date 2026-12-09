@@ -150,6 +150,17 @@ export interface BackupInfo {
   instanceId: string;
 }
 
+export interface EmailOverview {
+  sender: string;
+  passwordSet: boolean;
+  recipients: string[];
+  notifyOnAnyStatus: boolean;
+  total: number;
+  sent: number;
+  failed: number;
+  last24h: number;
+}
+
 export interface ScannerStatus {
   toolFound: boolean;
   path: string;

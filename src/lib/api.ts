@@ -21,6 +21,7 @@ import type {
   InternetStatus,
   SyncStatus,
   BackupInfo,
+  EmailOverview,
   UserInfo,
 } from "./types";
 
@@ -206,6 +207,7 @@ export const api = {
     call<AuditDto[]>("list_audit", { token, search }),
   listNotifications: (token: string) =>
     call<NotificationDto[]>("list_notifications", { token }),
+  emailOverview: (token: string) => call<EmailOverview>("email_overview", { token }),
   resendNotification: (token: string, notificationId: number) =>
     call<void>("resend_notification", { token, notificationId }),
 };

@@ -11,7 +11,7 @@
   "app": {
     "windows": [
       {
-        "title": "Arkeo â€” Document Vault",
+        "title": "Arkeo - Records & Budget Management",
         "width": 1200,
         "height": 800,
         "minWidth": 960,
@@ -37,8 +37,8 @@
     "targets": ["nsis"],
     "createUpdaterArtifacts": true,
     "publisher": "Office of the Provincial Administrator",
-    "shortDescription": "Arkeo â€” Document Vault",
-    "longDescription": "Arkeo â€” The Provincial Administrator's Document Vault. Scan, archive, monitor, and get notified about office documents.",
+    "shortDescription": "Arkeo - Records & Budget Management",
+    "longDescription": "Arkeo - Records & budget management for the Office of the Provincial Administrator: scan and track documents, route and monitor their status, and manage office budgets, with automatic backups.",
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",

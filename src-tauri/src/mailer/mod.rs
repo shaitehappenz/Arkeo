@@ -157,6 +157,23 @@ pub fn list(pool: &DbPool) -> AppResult<Vec<NotificationDto>> {
     rows.collect::<Result<_, _>>().map_err(Into::into)
 }
 
+/// Counts for the notifications dashboard: (total, sent, failed, last 24h).
+pub fn summary(pool: &DbPool) -> AppResult<(i64, i64, i64, i64)> {
+    let conn = crate::db::conn(pool)?;
+    let total: i64 = conn.query_row("SELECT COUNT(*) FROM notifications_log", [], |r| r.get(0))?;
+    let sent: i64 = conn.query_row(
+        "SELECT COUNT(*) FROM notifications_log WHERE status='success'", [], |r| r.get(0),
+    )?;
+    let failed: i64 = conn.query_row(
+        "SELECT COUNT(*) FROM notifications_log WHERE status!='success'", [], |r| r.get(0),
+    )?;
+    let cutoff = (chrono::Utc::now() - chrono::Duration::hours(24)).to_rfc3339();
+    let last24h: i64 = conn.query_row(
+        "SELECT COUNT(*) FROM notifications_log WHERE sent_at >= ?1", params![cutoff], |r| r.get(0),
+    )?;
+    Ok((total, sent, failed, last24h))
+}
+
 /// Fetch a single notification (for resend).
 pub fn get(pool: &DbPool, id: i64) -> AppResult<NotificationDto> {
     let conn = crate::db::conn(pool)?;

@@ -12,6 +12,7 @@ import { Monitoring } from "./routes/Monitoring";
 import { Users } from "./routes/Users";
 import { Settings } from "./routes/Settings";
 import { Audit } from "./routes/Audit";
+import { Notifications } from "./routes/Notifications";
 
 export default function App() {
   const { token, forcePwChange } = useAuth();
@@ -55,6 +56,14 @@ export default function App() {
           element={
             <RoleGuard allow={["SuperAdmin", "Admin"]}>
               <Monitoring />
+            </RoleGuard>
+          }
+        />
+        <Route
+          path="/notifications"
+          element={
+            <RoleGuard allow={["SuperAdmin", "Admin"]}>
+              <Notifications />
             </RoleGuard>
           }
         />

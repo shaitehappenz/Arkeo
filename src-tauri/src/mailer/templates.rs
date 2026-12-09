@@ -1,5 +1,5 @@
 pub const SUBJECT_PREFIX: &str = "[Arkeo]";
-pub const FOOTER: &str = "Sent by Arkeo — The Provincial Administrator's Document Vault.";
+pub const FOOTER: &str = "Sent by Arkeo - Records & Budget Management, Office of the Provincial Administrator.";
 
 /// Build a subject line with the Arkeo prefix.
 pub fn subject(line: &str) -> String {

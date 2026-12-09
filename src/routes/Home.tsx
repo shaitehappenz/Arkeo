@@ -75,7 +75,7 @@ export function Home() {
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">Welcome to Arkeo</h1>
         <p className="text-sm text-muted-foreground">
-          The Provincial Administrator's Document Vault
+          Records &amp; Budget Management
         </p>
       </div>
 

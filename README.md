@@ -1,6 +1,6 @@
-# Arkeo — The Provincial Administrator's Document Vault
+# Arkeo — Records & Budget Management
 
-A standalone Windows desktop application for the Office of the Provincial Administrator to scan, archive, monitor, and get notified about office documents. Fully offline except for Gmail notifications.
+A standalone Windows desktop application for the Office of the Provincial Administrator: scan and track documents, route and monitor their status, manage office budgets, and get email notifications — with automatic daily backups. Fully offline except for Gmail notifications.
 
 - **Shell:** Tauri 2 (Windows)
 - **Backend:** Rust (SQLite via rusqlite, Argon2, lettre, keyring)

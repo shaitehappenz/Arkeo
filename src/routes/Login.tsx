@@ -64,7 +64,7 @@ export function Login() {
             Arkeo
           </h1>
           <p className="animate-in-up delay-2 mt-1.5 text-sm text-slate-300">
-            The Provincial Administrator's Document Vault
+            Records &amp; Budget Management · Office of the Provincial Administrator
           </p>
         </div>
 

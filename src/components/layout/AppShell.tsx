@@ -11,6 +11,7 @@ import {
   Lock,
   Home,
   Wallet,
+  Mail,
 } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
 import type { Role } from "@/lib/types";
@@ -32,6 +33,7 @@ const NAV: NavItem[] = [
   { to: "/budget", label: "Budget", icon: Wallet, roles: ["SuperAdmin", "Admin", "Officer"] },
   { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard, roles: ["SuperAdmin", "Admin"] },
   { to: "/monitoring", label: "Monitoring", icon: Activity, roles: ["SuperAdmin", "Admin"] },
+  { to: "/notifications", label: "Notifications", icon: Mail, roles: ["SuperAdmin", "Admin"] },
   { to: "/users", label: "Users", icon: Users, roles: ["SuperAdmin"] },
   { to: "/settings", label: "Settings", icon: Settings, roles: ["SuperAdmin"] },
   { to: "/audit", label: "Audit", icon: ScrollText, roles: ["SuperAdmin"] },
@@ -72,7 +74,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <div className="text-lg font-semibold tracking-tight text-white">
               Arkeo
             </div>
-            <div className="text-[11px] text-sidebar-muted">Document Vault</div>
+            <div className="text-[11px] text-sidebar-muted">Records &amp; Budget</div>
           </div>
         </div>
 

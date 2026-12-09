@@ -1,7 +1,7 @@
 [package]
 name = "arkeo"
 version = "0.6.0"
-description = "Arkeo â€” The Provincial Administrator's Document Vault"
+description = "Arkeo - Records & Budget Management for the Office of the Provincial Administrator"
 authors = ["Office of the Provincial Administrator"]
 edition = "2021"
 rust-version = "1.77"

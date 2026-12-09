@@ -3,7 +3,7 @@
   "private": true,
   "version": "0.6.0",
   "type": "module",
-  "description": "Arkeo â€” The Provincial Administrator's Document Vault",
+  "description": "Arkeo - Records & Budget Management for the Office of the Provincial Administrator",
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",

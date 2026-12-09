@@ -4,9 +4,43 @@ use crate::documents;
 use crate::error::{AppError, AppResult};
 use crate::mailer::{self, NotificationDto};
 use crate::rbac::{self, Role};
+use crate::secrets;
 use crate::settings;
 use crate::state::AppState;
+use serde::Serialize;
 use tauri::State;
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct EmailOverview {
+    pub sender: String,
+    pub password_set: bool,
+    pub recipients: Vec<String>,
+    pub notify_on_any_status: bool,
+    pub total: i64,
+    pub sent: i64,
+    pub failed: i64,
+    pub last24h: i64,
+}
+
+/// Email configuration + delivery counts for the Notifications page header.
+#[tauri::command]
+pub fn email_overview(state: State<'_, AppState>, token: String) -> AppResult<EmailOverview> {
+    let session = require_session(&state, &token)?;
+    rbac::require(&session, &[Role::SuperAdmin, Role::Admin])?;
+    let cfg = settings::load(&state.pool)?;
+    let (total, sent, failed, last24h) = mailer::summary(&state.pool)?;
+    Ok(EmailOverview {
+        sender: cfg.smtp_sender,
+        password_set: secrets::has_gmail_password(),
+        recipients: cfg.recipients,
+        notify_on_any_status: cfg.notify_on_any_status,
+        total,
+        sent,
+        failed,
+        last24h,
+    })
+}
 
 #[tauri::command]
 pub fn list_audit(

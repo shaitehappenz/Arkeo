@@ -3,13 +3,13 @@ REM ============================================================
 REM  Arkeo - one-click launcher (development mode)
 REM  Double-click this file to start the app.
 REM ============================================================
-title Arkeo - Document Vault (dev server)
+title Arkeo - Records ^& Budget Management (dev server)
 cd /d "%~dp0"
 
 echo.
 echo   ============================================
-echo     Arkeo - The Provincial Administrator's
-echo             Document Vault
+echo     Arkeo - Records ^& Budget Management
+echo     Office of the Provincial Administrator
 echo   ============================================
 echo.
 
