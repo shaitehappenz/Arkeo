@@ -109,6 +109,24 @@ the pull defers and retries.
 - User **password hashes replicate** (argon2 — safe to store; this is what enables offline login on every machine). Secrets like the Gmail app password stay in each machine's OS keychain and are **never** synced.
 - Scanned PDFs are stored on the host — host it on infrastructure your office controls.
 
+## Migrating from per-PC backups (server-arrival day)
+
+Until the dedicated server exists, each PC backs itself up automatically (daily)
+and can export a **migration bundle** from Arkeo → Settings → *Backup & migration*
+(DB + all scanned PDFs + manifest, under `%APPDATA%\Arkeo\Backups`). When the
+server arrives, collect each PC's bundle (USB/shared drive) and import them all at
+once into the central store:
+
+```bash
+python migrate_import.py --central-db ./data/central.db --blob-dir ./data/blobs \
+    --bundles-dir /path/to/collected/bundles
+```
+
+This de-duplicates documents by PDF hash, links cross-PC duplicates, and loads
+users/offices/documents/budgets. Then start `server.py` against the same
+`central-db`/`blob-dir` and point the 5 clients at it — they pull the migrated
+records and push anything new. Re-running the import changes nothing (idempotent).
+
 ## Known limits (v1)
 - **Budgets** are centralized (pushed) but not yet mirrored into each app's screen.
 - Write-back does not de-duplicate a document that two machines scanned as byte-identical natively; it's content-addressed centrally (one blob) but a machine that pulls it while also owning an identical native copy could show two rows. Rare for distinct scans.

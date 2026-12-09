@@ -140,6 +140,8 @@ export const api = {
   checkInternet: () => invoke<InternetStatus>("check_internet"),
   appVersion: () => invoke<string>("app_version"),
   syncStatus: () => invoke<SyncStatus>("sync_status"),
+  exportBackup: (token: string, full: boolean) =>
+    call<string>("export_backup", { token, full }),
   selectScannerDevice: (token: string, driver: string, device: string) =>
     call<SettingsDto>("select_scanner_device", { token, driver, device }),
 

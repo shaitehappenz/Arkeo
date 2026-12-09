@@ -11,6 +11,7 @@ import {
   Usb,
   Sliders,
   ExternalLink,
+  Database,
 } from "lucide-react";
 import { api, ApiError } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
@@ -212,7 +213,63 @@ export function Settings() {
       </Card>
 
       <OfficesCard />
+
+      <BackupCard />
     </div>
+  );
+}
+
+function BackupCard() {
+  const { token } = useAuth();
+  const [busy, setBusy] = React.useState(false);
+  const [lastPath, setLastPath] = React.useState<string | null>(null);
+
+  async function exportBundle() {
+    if (!token) return;
+    setBusy(true);
+    try {
+      const path = await api.exportBackup(token, true);
+      setLastPath(path);
+      toast({
+        variant: "success",
+        title: "Migration bundle exported",
+        description: "Copy this folder to the server when it arrives.",
+      });
+    } catch (err) {
+      if (err instanceof ApiError)
+        toast({ variant: "destructive", title: "Backup failed", description: err.message });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2 text-base">
+          <Database className="h-4 w-4" /> Backup &amp; migration
+        </CardTitle>
+        <p className="text-sm text-muted-foreground">
+          Arkeo backs up this PC's database automatically every day. When your
+          dedicated server arrives, export a migration bundle (database + all
+          scanned PDFs) from each PC and import them in one pass.
+        </p>
+      </CardHeader>
+      <CardContent className="space-y-3">
+        <Button onClick={exportBundle} disabled={busy}>
+          <Database className="h-4 w-4" />
+          {busy ? "Exporting…" : "Export migration bundle"}
+        </Button>
+        {lastPath && (
+          <p className="break-all text-xs text-muted-foreground">
+            Saved to: <span className="font-mono">{lastPath}</span>
+          </p>
+        )}
+        <p className="text-xs text-muted-foreground">
+          Daily backups are kept under <span className="font-mono">%APPDATA%\Arkeo\Backups</span>.
+        </p>
+      </CardContent>
+    </Card>
   );
 }
 

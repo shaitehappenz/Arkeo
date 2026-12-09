@@ -3,6 +3,7 @@ pub mod auth_cmd;
 pub mod budget_cmd;
 pub mod dashboard_cmd;
 pub mod document_cmd;
+pub mod backup_cmd;
 pub mod office_cmd;
 pub mod settings_cmd;
 pub mod system_cmd;

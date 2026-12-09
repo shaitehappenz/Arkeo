@@ -16,9 +16,20 @@ pub fn spawn(pool: DbPool) {
         .spawn(move || {
             // Small initial delay so startup isn't blocked.
             std::thread::sleep(Duration::from_secs(20));
+            // Back up on first pass, then once per day.
+            let mut last_backup = std::time::Instant::now()
+                .checked_sub(Duration::from_secs(24 * 3600))
+                .unwrap_or_else(std::time::Instant::now);
             loop {
                 if let Err(e) = tick(&pool) {
                     log::warn!("overdue scheduler tick failed: {e:?}");
+                }
+                if last_backup.elapsed() >= Duration::from_secs(24 * 3600) {
+                    match crate::backup::export_backup(&pool, false) {
+                        Ok(path) => log::info!("daily backup written to {path}"),
+                        Err(e) => log::warn!("daily backup failed: {e:?}"),
+                    }
+                    last_backup = std::time::Instant::now();
                 }
                 std::thread::sleep(Duration::from_secs(300)); // every 5 minutes
             }

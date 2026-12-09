@@ -1,5 +1,6 @@
 pub mod audit;
 pub mod auth;
+pub mod backup;
 pub mod budget;
 pub mod commands;
 pub mod db;
@@ -117,6 +118,7 @@ pub fn run() {
             commands::system_cmd::check_internet,
             commands::system_cmd::app_version,
             commands::system_cmd::sync_status,
+            commands::backup_cmd::export_backup,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Arkeo");
