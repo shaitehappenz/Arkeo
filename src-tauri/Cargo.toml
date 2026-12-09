@@ -1,6 +1,6 @@
 [package]
 name = "arkeo"
-version = "0.5.0"
+version = "0.6.0"
 description = "Arkeo â€” The Provincial Administrator's Document Vault"
 authors = ["Office of the Provincial Administrator"]
 edition = "2021"
