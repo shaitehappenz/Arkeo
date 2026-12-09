@@ -4,7 +4,7 @@
 #      central_db_path="/data/central.db", blob_dir="/data/blobs".
 #   3. fly volumes create arkeo_data --size 3
 #   4. fly deploy
-app = "arkeo-sync-REPLACE-ME"
+app = "arkeo-sync-opa"
 primary_region = "sin"   # Singapore — closest Fly region to the Philippines
 
 [build]
