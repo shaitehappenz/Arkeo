@@ -9,8 +9,10 @@ import {
   Archive,
   ArchiveRestore,
   Files,
+  Mail,
 } from "lucide-react";
 import { DocumentViewer } from "@/components/DocumentViewer";
+import { DocumentNotifications } from "@/components/DocumentNotifications";
 import { api, ApiError } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 import {
@@ -65,6 +67,7 @@ export function Documents() {
   const [deleteTarget, setDeleteTarget] = React.useState<DocumentDto | null>(null);
   const [deleteFile, setDeleteFile] = React.useState(false);
   const [viewTarget, setViewTarget] = React.useState<DocumentDto | null>(null);
+  const [notifTarget, setNotifTarget] = React.useState<DocumentDto | null>(null);
 
   const canDelete = role === "SuperAdmin";
 
@@ -328,6 +331,9 @@ export function Documents() {
                       <Button variant="ghost" size="icon" onClick={() => setViewTarget(d)} title="View in app">
                         <Eye className="h-4 w-4" />
                       </Button>
+                      <Button variant="ghost" size="icon" onClick={() => setNotifTarget(d)} title="Email history">
+                        <Mail className="h-4 w-4" />
+                      </Button>
                       <Button variant="ghost" size="icon" onClick={() => openPdf(d)} title="Open externally">
                         <ExternalLink className="h-4 w-4" />
                       </Button>
@@ -354,6 +360,12 @@ export function Documents() {
         documentId={viewTarget?.id ?? null}
         title={viewTarget ? `${viewTarget.documentType} · ${viewTarget.office || viewTarget.sender}` : undefined}
         onClose={() => setViewTarget(null)}
+      />
+
+      <DocumentNotifications
+        documentId={notifTarget?.id ?? null}
+        title={notifTarget ? `${notifTarget.documentType} · ${notifTarget.office || notifTarget.sender}` : undefined}
+        onClose={() => setNotifTarget(null)}
       />
 
       <Dialog open={!!deleteTarget} onOpenChange={(v) => !v && setDeleteTarget(null)}>

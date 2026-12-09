@@ -120,6 +120,7 @@ pub fn run() {
             commands::audit_cmd::list_notifications,
             commands::audit_cmd::resend_notification,
             commands::audit_cmd::email_overview,
+            commands::audit_cmd::list_document_notifications,
             commands::system_cmd::check_internet,
             commands::system_cmd::app_version,
             commands::system_cmd::sync_status,

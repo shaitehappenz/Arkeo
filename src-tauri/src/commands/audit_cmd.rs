@@ -63,6 +63,25 @@ pub fn list_notifications(
     mailer::list(&state.pool)
 }
 
+/// Notifications for one document. Receiving staff may only see their own docs;
+/// Officer/Admin/Super Admin may see any.
+#[tauri::command]
+pub fn list_document_notifications(
+    state: State<'_, AppState>,
+    token: String,
+    document_id: i64,
+) -> AppResult<Vec<NotificationDto>> {
+    let session = require_session(&state, &token)?;
+    if session.role == Role::Receiving {
+        let conn = crate::db::conn(&state.pool)?;
+        let (owner, _) = documents::owner_and_status(&conn, document_id)?;
+        if owner != session.user_id {
+            return Err(AppError::ErrForbidden);
+        }
+    }
+    mailer::list_for_document(&state.pool, document_id)
+}
+
 #[tauri::command]
 pub fn resend_notification(
     state: State<'_, AppState>,

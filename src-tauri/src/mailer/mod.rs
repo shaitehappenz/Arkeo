@@ -146,6 +146,17 @@ fn map_notification(r: &rusqlite::Row) -> rusqlite::Result<NotificationDto> {
 const NOTIF_COLUMNS: &str =
     "id, document_id, type, recipient, status, sent_at, error, subject, body";
 
+/// List notifications tied to a single document (newest first).
+pub fn list_for_document(pool: &DbPool, document_id: i64) -> AppResult<Vec<NotificationDto>> {
+    let conn = crate::db::conn(pool)?;
+    let sql = format!(
+        "SELECT {NOTIF_COLUMNS} FROM notifications_log WHERE document_id = ?1 ORDER BY sent_at DESC"
+    );
+    let mut stmt = conn.prepare(&sql)?;
+    let rows = stmt.query_map(params![document_id], map_notification)?;
+    rows.collect::<Result<_, _>>().map_err(Into::into)
+}
+
 /// List recent notification log entries.
 pub fn list(pool: &DbPool) -> AppResult<Vec<NotificationDto>> {
     let conn = crate::db::conn(pool)?;

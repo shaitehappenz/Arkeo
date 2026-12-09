@@ -208,6 +208,8 @@ export const api = {
   listNotifications: (token: string) =>
     call<NotificationDto[]>("list_notifications", { token }),
   emailOverview: (token: string) => call<EmailOverview>("email_overview", { token }),
+  listDocumentNotifications: (token: string, documentId: number) =>
+    call<NotificationDto[]>("list_document_notifications", { token, documentId }),
   resendNotification: (token: string, notificationId: number) =>
     call<void>("resend_notification", { token, notificationId }),
 };
