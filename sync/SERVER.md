@@ -109,6 +109,24 @@ the pull defers and retries.
 - User **password hashes replicate** (argon2 — safe to store; this is what enables offline login on every machine). Secrets like the Gmail app password stay in each machine's OS keychain and are **never** synced.
 - Scanned PDFs are stored on the host — host it on infrastructure your office controls.
 
+## Consolidating several PCs into ONE de-duplicated database (no server)
+
+If you just want to combine multiple PCs' records into a single clean database
+now — keeping only unique records — use the **merge** tool (distinct from the
+server import below):
+
+```bash
+python merge_bundles.py --out ./merged --bundles-dir /path/to/collected/bundles
+# one-click: drag the folder of bundles onto deploy/merge-bundles.bat
+```
+
+It de-duplicates documents by **PDF content hash**, users by **username**,
+offices by **name**, and budgets/transactions by a natural key, remaps foreign
+keys, copies only the unique PDFs, and prints a report of what was kept vs
+skipped. The output (`merged/arkeo.db` + `pdfs/` + `manifest.json`) is a normal
+bundle: restore a PC from it (Settings → Backup & migration), or import it into
+the server later. Running it again is safe.
+
 ## Migrating from per-PC backups (server-arrival day)
 
 Until the dedicated server exists, each PC backs itself up automatically (daily)
