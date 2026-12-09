@@ -1,6 +1,6 @@
 {
   "productName": "Arkeo",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "identifier": "ph.gov.provincialadministrator.arkeo",
   "build": {
     "beforeDevCommand": "npm run dev",
