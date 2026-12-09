@@ -34,9 +34,9 @@ Pick one — all give you HTTPS:
   `server.config.json` (host `0.0.0.0`, port `8787`, data under `/data`), then
   `docker compose -f deploy/docker-compose.yml up -d`. Caddy auto-issues a free
   Let's Encrypt cert.
-- **Fly.io (free-tier friendly, HTTPS built in):** edit `deploy/fly.toml` (app
-  name) + `server.config.json`, then `fly volumes create arkeo_data --size 3`
-  and `fly deploy` from the `sync/` folder.
+- **Fly.io (HTTPS built in):** from the `sync/` folder — `fly apps create <name>`,
+  `fly volumes create arkeo_data --size 3 --region sin`, `fly secrets set
+  ARKEO_SYNC_TOKEN=<token>`, then `fly deploy`. (`fly.toml` lives in `sync/`.)
 - **Bare Linux VPS (no Docker):** copy `deploy/arkeo-sync.service` to systemd and
   put Caddy in front (`deploy/Caddyfile`, standalone variant).
 

@@ -1,9 +1,6 @@
-# Deploy the sync server to Fly.io (free-tier friendly), which provides HTTPS.
-#   1. Edit `app` to a unique name.
-#   2. Put server.config.json next to this file with host="0.0.0.0", port=8787,
-#      central_db_path="/data/central.db", blob_dir="/data/blobs".
-#   3. fly volumes create arkeo_data --size 3
-#   4. fly deploy
+# Deploy the sync server to Fly.io. Run `fly deploy` from THIS folder (sync/).
+# Full steps in SERVER.md. The token is NOT here — set it as a Fly secret:
+#   fly secrets set ARKEO_SYNC_TOKEN=<your token> -a arkeo-sync-opa
 app = "arkeo-sync-opa"
 primary_region = "sin"   # Singapore — closest Fly region to the Philippines
 
