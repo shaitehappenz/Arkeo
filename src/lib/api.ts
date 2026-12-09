@@ -20,6 +20,7 @@ import type {
   SettingsPatch,
   InternetStatus,
   SyncStatus,
+  BackupInfo,
   UserInfo,
 } from "./types";
 
@@ -142,6 +143,9 @@ export const api = {
   syncStatus: () => invoke<SyncStatus>("sync_status"),
   exportBackup: (token: string, full: boolean) =>
     call<string>("export_backup", { token, full }),
+  listBackups: (token: string) => call<BackupInfo[]>("list_backups", { token }),
+  restoreBackup: (token: string, path: string) =>
+    call<void>("restore_backup", { token, path }),
   selectScannerDevice: (token: string, driver: string, device: string) =>
     call<SettingsDto>("select_scanner_device", { token, driver, device }),
 

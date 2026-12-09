@@ -141,6 +141,15 @@ export interface SyncStatus {
   instanceId: string | null;
 }
 
+export interface BackupInfo {
+  name: string;
+  path: string;
+  createdAt: string;
+  full: boolean;
+  documents: number;
+  instanceId: string;
+}
+
 export interface ScannerStatus {
   toolFound: boolean;
   path: string;

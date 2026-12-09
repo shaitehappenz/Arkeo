@@ -13,9 +13,10 @@ import {
   ExternalLink,
   Database,
 } from "lucide-react";
+import { relaunch } from "@tauri-apps/plugin-process";
 import { api, ApiError } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
-import type { OfficeDto, ScannerStatus, SettingsDto } from "@/lib/types";
+import type { BackupInfo, OfficeDto, ScannerStatus, SettingsDto } from "@/lib/types";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -223,6 +224,23 @@ function BackupCard() {
   const { token } = useAuth();
   const [busy, setBusy] = React.useState(false);
   const [lastPath, setLastPath] = React.useState<string | null>(null);
+  const [backups, setBackups] = React.useState<BackupInfo[]>([]);
+  const [selected, setSelected] = React.useState("");
+  const [confirming, setConfirming] = React.useState(false);
+  const [restoring, setRestoring] = React.useState(false);
+
+  const loadBackups = React.useCallback(async () => {
+    if (!token) return;
+    try {
+      setBackups(await api.listBackups(token));
+    } catch {
+      /* ignore */
+    }
+  }, [token]);
+
+  React.useEffect(() => {
+    void loadBackups();
+  }, [loadBackups]);
 
   async function exportBundle() {
     if (!token) return;
@@ -235,11 +253,33 @@ function BackupCard() {
         title: "Migration bundle exported",
         description: "Copy this folder to the server when it arrives.",
       });
+      void loadBackups();
     } catch (err) {
       if (err instanceof ApiError)
         toast({ variant: "destructive", title: "Backup failed", description: err.message });
     } finally {
       setBusy(false);
+    }
+  }
+
+  async function doRestore() {
+    if (!token || !selected) return;
+    setRestoring(true);
+    try {
+      await api.restoreBackup(token, selected);
+      toast({
+        variant: "success",
+        title: "Restoring…",
+        description: "Arkeo will restart to finish restoring this backup.",
+      });
+      setTimeout(() => {
+        void relaunch();
+      }, 1200);
+    } catch (err) {
+      setRestoring(false);
+      setConfirming(false);
+      if (err instanceof ApiError)
+        toast({ variant: "destructive", title: "Restore failed", description: err.message });
     }
   }
 
@@ -250,24 +290,67 @@ function BackupCard() {
           <Database className="h-4 w-4" /> Backup &amp; migration
         </CardTitle>
         <p className="text-sm text-muted-foreground">
-          Arkeo backs up this PC's database automatically every day. When your
-          dedicated server arrives, export a migration bundle (database + all
-          scanned PDFs) from each PC and import them in one pass.
+          Arkeo backs up this PC's database automatically every day. Export a
+          migration bundle (database + all scanned PDFs) to move or restore this
+          PC, or to import into the dedicated server when it arrives.
         </p>
       </CardHeader>
-      <CardContent className="space-y-3">
-        <Button onClick={exportBundle} disabled={busy}>
-          <Database className="h-4 w-4" />
-          {busy ? "Exporting…" : "Export migration bundle"}
-        </Button>
-        {lastPath && (
-          <p className="break-all text-xs text-muted-foreground">
-            Saved to: <span className="font-mono">{lastPath}</span>
+      <CardContent className="space-y-5">
+        <div className="space-y-2">
+          <Button onClick={exportBundle} disabled={busy}>
+            <Database className="h-4 w-4" />
+            {busy ? "Exporting…" : "Export migration bundle"}
+          </Button>
+          {lastPath && (
+            <p className="break-all text-xs text-muted-foreground">
+              Saved to: <span className="font-mono">{lastPath}</span>
+            </p>
+          )}
+          <p className="text-xs text-muted-foreground">
+            Daily backups are kept under <span className="font-mono">%APPDATA%\Arkeo\Backups</span>.
           </p>
-        )}
-        <p className="text-xs text-muted-foreground">
-          Daily backups are kept under <span className="font-mono">%APPDATA%\Arkeo\Backups</span>.
-        </p>
+        </div>
+
+        {/* Restore this PC from a backup */}
+        <div className="space-y-2 rounded-lg border border-destructive/30 p-3">
+          <Label className="text-sm font-medium">Restore this PC from a backup</Label>
+          <p className="text-xs text-muted-foreground">
+            Replaces this machine's current data with the selected backup, then
+            restarts. Your current data is saved to a <span className="font-mono">pre-restore</span> backup first.
+          </p>
+          <div className="flex flex-wrap items-center gap-2">
+            <Select value={selected} onValueChange={(v) => { setSelected(v); setConfirming(false); }}>
+              <SelectTrigger className="w-full sm:w-96">
+                <SelectValue placeholder={backups.length ? "Choose a backup" : "No backups found yet"} />
+              </SelectTrigger>
+              <SelectContent>
+                {backups.map((b) => (
+                  <SelectItem key={b.path} value={b.path}>
+                    {b.name}  ·  {b.documents} docs{b.full ? "  · full" : ""}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          {selected && !confirming && (
+            <Button variant="outline" onClick={() => setConfirming(true)}>
+              Restore selected…
+            </Button>
+          )}
+          {confirming && (
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-xs text-destructive">
+                This overwrites current data and restarts Arkeo. Continue?
+              </span>
+              <Button variant="destructive" onClick={doRestore} disabled={restoring}>
+                {restoring ? "Restoring…" : "Confirm restore & restart"}
+              </Button>
+              <Button variant="ghost" onClick={() => setConfirming(false)} disabled={restoring}>
+                Cancel
+              </Button>
+            </div>
+          )}
+        </div>
       </CardContent>
     </Card>
   );

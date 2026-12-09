@@ -30,6 +30,10 @@ fn db_path() -> PathBuf {
 pub fn run() {
     env_logger_init();
 
+    // Apply a queued restore (if any) BEFORE opening the database, so the file
+    // swap never conflicts with an open connection.
+    backup::apply_pending_restore(&db_path());
+
     let pool = db::init_pool(&db_path()).expect("failed to initialize database");
 
     // On startup, if the NAPS2 tool path isn't set/valid, try to find it so the
@@ -119,6 +123,8 @@ pub fn run() {
             commands::system_cmd::app_version,
             commands::system_cmd::sync_status,
             commands::backup_cmd::export_backup,
+            commands::backup_cmd::list_backups,
+            commands::backup_cmd::restore_backup,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Arkeo");

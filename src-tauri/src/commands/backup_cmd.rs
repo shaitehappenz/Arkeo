@@ -22,3 +22,28 @@ pub fn export_backup(state: State<'_, AppState>, token: String, full: bool) -> A
     );
     Ok(path)
 }
+
+/// List available local backups (newest first).
+#[tauri::command]
+pub fn list_backups(state: State<'_, AppState>, token: String) -> AppResult<Vec<backup::BackupInfo>> {
+    let session = require_session(&state, &token)?;
+    rbac::require(&session, &[Role::SuperAdmin, Role::Admin])?;
+    Ok(backup::list_backups())
+}
+
+/// Queue a restore of this PC from a backup folder. Takes effect on the next
+/// launch (the caller should relaunch). Destructive — Super Admin only.
+#[tauri::command]
+pub fn restore_backup(state: State<'_, AppState>, token: String, path: String) -> AppResult<()> {
+    let session = require_session(&state, &token)?;
+    rbac::require(&session, &[Role::SuperAdmin])?;
+    backup::request_restore(&path)?;
+    audit::log(
+        &state.pool,
+        Some(session.user_id),
+        "restore_requested",
+        Some(&path),
+        None,
+    );
+    Ok(())
+}
